@@ -838,4 +838,11 @@ export default function AdminDashboardPage() {
             {/* Kolom Kiri: Form Tambah / Edit Akun */}
             <form
               onSubmit={handleSaveUser}
-              className="bg-white p-6 rounded-2xl border space-
+              className="bg-white p-6 rounded-2xl border space-y-6"
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
