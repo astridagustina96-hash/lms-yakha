@@ -2,8 +2,13 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 
 export const metadata = {
-  title: "LMS & Sistem Informasi Sekolah",
-  description: "Portal Akademik, Data Sekolah, dan Pembelajaran Digital",
+  title: "SMP YAKHA Banyuresmi | LMS & Sistem Informasi Sekolah",
+  description: "Portal Akademik, Data Sekolah, dan Pembelajaran Digital SMP YAKHA Banyuresmi",
+  icons: {
+    icon: "/logo-sekolah.png",
+    shortcut: "/logo-sekolah.png",
+    apple: "/logo-sekolah.png",
+  },
 };
 
 export default function RootLayout({
