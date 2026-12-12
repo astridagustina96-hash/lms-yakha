@@ -1,15 +1,32 @@
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import { supabase } from "@/lib/supabase";
 
-export const metadata = {
-  title: "SMP YAKHA Banyuresmi | LMS & Sistem Informasi Sekolah",
-  description: "Portal Akademik, Data Sekolah, dan Pembelajaran Digital SMP YAKHA Banyuresmi",
-  icons: {
-    icon: "/logo-sekolah.png",
-    shortcut: "/logo-sekolah.png",
-    apple: "/logo-sekolah.png",
-  },
-};
+export async function generateMetadata() {
+  const { data } = await supabase
+    .from("school_settings")
+    .select("nama_sekolah, tagline, logo_url")
+    .eq("id", 1)
+    .single();
+
+  const title = data?.nama_sekolah
+    ? `${data.nama_sekolah} | LMS & Sistem Informasi Sekolah`
+    : "SMP YAKHA Banyuresmi | LMS & Sistem Informasi Sekolah";
+
+  const iconUrl = data?.logo_url || "/favicon.ico";
+
+  return {
+    title,
+    description:
+      data?.tagline ||
+      "Portal Akademik, Data Sekolah, dan Pembelajaran Digital SMP YAKHA Banyuresmi",
+    icons: {
+      icon: iconUrl,
+      shortcut: iconUrl,
+      apple: iconUrl,
+    },
+  };
+}
 
 export default function RootLayout({
   children,
