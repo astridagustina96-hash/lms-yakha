@@ -37,22 +37,50 @@ const INFORMASI_SUBMENUS = [
 ];
 
 const COLOR_DOTS: Record<string, string> = {
-  blue: "bg-blue-600",
+  amber: "bg-amber-500",
   emerald: "bg-emerald-600",
   purple: "bg-purple-600",
-  amber: "bg-amber-500",
-  rose: "bg-rose-600",
+  blue: "bg-blue-600",
   cyan: "bg-cyan-600",
+  rose: "bg-rose-600",
+  indigo: "bg-indigo-600",
+  teal: "bg-teal-600",
+  fuchsia: "bg-fuchsia-600",
+  sky: "bg-sky-600",
 };
 
 const BADGE_THEMES: Record<string, string> = {
-  blue: "bg-blue-100 text-blue-700",
+  amber: "bg-amber-100 text-amber-800",
   emerald: "bg-emerald-100 text-emerald-700",
   purple: "bg-purple-100 text-purple-700",
-  amber: "bg-amber-100 text-amber-800",
-  rose: "bg-rose-100 text-rose-700",
+  blue: "bg-blue-100 text-blue-700",
   cyan: "bg-cyan-100 text-cyan-700",
+  rose: "bg-rose-100 text-rose-700",
+  indigo: "bg-indigo-100 text-indigo-700",
+  teal: "bg-teal-100 text-teal-700",
+  fuchsia: "bg-fuchsia-100 text-fuchsia-700",
+  sky: "bg-sky-100 text-sky-700",
 };
+
+const TEACHER_COLOR_PALETTE = [
+  "blue",
+  "cyan",
+  "rose",
+  "indigo",
+  "teal",
+  "fuchsia",
+  "sky",
+];
+
+function getAutoTeacherColor(seedText: string): string {
+  const clean = (seedText || "guru").toLowerCase().trim();
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = clean.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % TEACHER_COLOR_PALETTE.length;
+  return TEACHER_COLOR_PALETTE[index];
+}
 
 function NavbarContent() {
   const pathname = usePathname();
@@ -82,9 +110,9 @@ function NavbarContent() {
           .single(),
         supabase
           .from("assignments")
-          .select("id, judul, tipe_tugas, sub_program, mata_pelajaran, tema_warna")
+          .select("id, judul, tipe_tugas, sub_program, mata_pelajaran, guru_id, tema_warna")
           .order("created_at", { ascending: false })
-          .limit(20),
+          .limit(25),
       ]);
 
       if (schoolData) setSchool(schoolData);
@@ -95,7 +123,9 @@ function NavbarContent() {
   }, [pathname]);
 
   const literasiTasks = tasks.filter(
-    (t) => t.tipe_tugas === "program_sekolah" && (t.sub_program || "Program Literasi") === "Program Literasi"
+    (t) =>
+      t.tipe_tugas === "program_sekolah" &&
+      (t.sub_program || "Program Literasi") === "Program Literasi"
   );
   const kokurikulerTasks = tasks.filter(
     (t) => t.tipe_tugas === "program_sekolah" && t.sub_program === "Tugas Kokurikuler"
@@ -105,10 +135,14 @@ function NavbarContent() {
   );
   const teacherTasks = tasks.filter((t) => t.tipe_tugas !== "program_sekolah");
 
-  const renderCompactTaskLink = (t: any, badgeText: string, defaultColor: string, closeFn: () => void) => {
-    const colorKey = t.tema_warna || defaultColor;
-    const dotClass = COLOR_DOTS[colorKey] || "bg-blue-600";
-    const badgeClass = BADGE_THEMES[colorKey] || "bg-blue-100 text-blue-700";
+  const renderCompactTaskLink = (
+    t: any,
+    badgeText: string,
+    forcedColor: string,
+    closeFn: () => void
+  ) => {
+    const dotClass = COLOR_DOTS[forcedColor] || "bg-blue-600";
+    const badgeClass = BADGE_THEMES[forcedColor] || "bg-blue-100 text-blue-700";
 
     return (
       <Link
@@ -275,7 +309,7 @@ function NavbarContent() {
             )}
           </div>
 
-          {/* 3. Dropdown: Pembelajaran (Hanya Judul & Tanda Tugas Saja) */}
+          {/* 3. Dropdown: Pembelajaran (Warna Otomatis per Program & per Guru Mapel) */}
           <div
             className="relative"
             onMouseEnter={() => setActiveDropdown("pembelajaran")}
@@ -312,7 +346,7 @@ function NavbarContent() {
                     <span>Dashboard Ruang Belajar</span>
                   </Link>
 
-                  {/* 1. Program Literasi */}
+                  {/* 1. Program Literasi (Oranye) */}
                   {literasiTasks.length > 0 && (
                     <div className="pt-1 border-t border-slate-100">
                       <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
@@ -324,7 +358,7 @@ function NavbarContent() {
                     </div>
                   )}
 
-                  {/* 2. Tugas Kokurikuler */}
+                  {/* 2. Tugas Kokurikuler (Hijau) */}
                   {kokurikulerTasks.length > 0 && (
                     <div className="pt-1 border-t border-slate-100">
                       <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
@@ -338,7 +372,7 @@ function NavbarContent() {
                     </div>
                   )}
 
-                  {/* 3. Program Unggulan */}
+                  {/* 3. Program Unggulan (Ungu) */}
                   {unggulanTasks.length > 0 && (
                     <div className="pt-1 border-t border-slate-100">
                       <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
@@ -352,7 +386,7 @@ function NavbarContent() {
                     </div>
                   )}
 
-                  {/* 4. Tugas Guru */}
+                  {/* 4. Tugas Guru (Warna Berbeda Otomatis per Guru / Mapel) */}
                   <div className="pt-1 border-t border-slate-100">
                     <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
                       Tugas Guru
@@ -366,7 +400,7 @@ function NavbarContent() {
                         renderCompactTaskLink(
                           t,
                           t.mata_pelajaran || "Mapel",
-                          "blue",
+                          getAutoTeacherColor(String(t.guru_id || t.mata_pelajaran || t.id)),
                           () => setActiveDropdown(null)
                         )
                       )
@@ -499,8 +533,11 @@ function NavbarContent() {
                   renderCompactTaskLink(t, "Unggulan", "purple", () => setOpen(false))
                 )}
                 {teacherTasks.map((t) =>
-                  renderCompactTaskLink(t, t.mata_pelajaran || "Mapel", "blue", () =>
-                    setOpen(false)
+                  renderCompactTaskLink(
+                    t,
+                    t.mata_pelajaran || "Mapel",
+                    getAutoTeacherColor(String(t.guru_id || t.mata_pelajaran || t.id)),
+                    () => setOpen(false)
                   )
                 )}
               </div>
