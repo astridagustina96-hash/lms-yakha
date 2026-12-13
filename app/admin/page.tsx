@@ -296,6 +296,13 @@ export default function AdminDashboardPage() {
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const rombelArray = userForm.rombel_diampu
+      ? userForm.rombel_diampu
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : [];
+
     if (editingUserId) {
       const res = await fetch("/api/admin/update-user", {
         method: "POST",
@@ -304,23 +311,35 @@ export default function AdminDashboardPage() {
           id: editingUserId,
           ...userForm,
         }),
-      });
+      }).catch(() => null);
 
-      const result = await res.json().catch(() => ({}));
+      const updatePayload: any = {
+        nis_nip: userForm.nis_nip.trim(),
+        full_name: userForm.full_name.trim(),
+        role: userForm.role,
+        rombel: userForm.role === "siswa" ? userForm.rombel.trim() : null,
+        mata_pelajaran: userForm.role === "guru" ? userForm.mata_pelajaran.trim() : null,
+        rombel_diampu: userForm.role === "guru" ? rombelArray : null,
+        prestasi: userForm.prestasi.trim() || null,
+      };
 
-      if (res.ok) {
-        if (userForm.password.trim()) {
-          await supabase
-            .from("profiles")
-            .update({ password: userForm.password.trim() })
-            .eq("id", editingUserId);
-        }
+      if (userForm.password.trim()) {
+        updatePayload.password = userForm.password.trim();
+      }
+
+      const { error: dbError } = await supabase
+        .from("profiles")
+        .update(updatePayload)
+        .eq("id", editingUserId);
+
+      if (!dbError) {
         alert("Data guru/siswa berhasil diperbarui secara permanen!");
         setEditingUserId(null);
         resetUserForm();
         await refreshData();
       } else {
-        alert("Gagal memperbarui data: " + (result.error || "Terjadi kesalahan"));
+        const result = res ? await res.json().catch(() => ({})) : {};
+        alert("Gagal memperbarui data: " + (dbError.message || result.error || "Terjadi kesalahan"));
       }
     } else {
       const res = await fetch("/api/admin/create-user", {
