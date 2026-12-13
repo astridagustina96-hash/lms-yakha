@@ -8,18 +8,88 @@ import {
   ExternalLink,
   Image as ImageIcon,
   LogOut,
-  Users,
   FileText,
   Trash2,
   MessageSquare,
   Clock,
   Award,
+  Check,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+
+const TEACHER_THEMES = [
+  {
+    id: "blue",
+    badge: "bg-blue-100 text-blue-700",
+    btn: "bg-blue-600 hover:bg-blue-700",
+    cardActive: "border-blue-600 bg-blue-50/70 ring-1 ring-blue-600",
+    cardIdle: "border-blue-200 bg-blue-50/30 hover:bg-blue-50/60",
+    dot: "bg-blue-600",
+  },
+  {
+    id: "cyan",
+    badge: "bg-cyan-100 text-cyan-700",
+    btn: "bg-cyan-600 hover:bg-cyan-700",
+    cardActive: "border-cyan-600 bg-cyan-50/70 ring-1 ring-cyan-600",
+    cardIdle: "border-cyan-200 bg-cyan-50/30 hover:bg-cyan-50/60",
+    dot: "bg-cyan-600",
+  },
+  {
+    id: "rose",
+    badge: "bg-rose-100 text-rose-700",
+    btn: "bg-rose-600 hover:bg-rose-700",
+    cardActive: "border-rose-600 bg-rose-50/70 ring-1 ring-rose-600",
+    cardIdle: "border-rose-200 bg-rose-50/30 hover:bg-rose-50/60",
+    dot: "bg-rose-600",
+  },
+  {
+    id: "indigo",
+    badge: "bg-indigo-100 text-indigo-700",
+    btn: "bg-indigo-600 hover:bg-indigo-700",
+    cardActive: "border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600",
+    cardIdle: "border-indigo-200 bg-indigo-50/30 hover:bg-indigo-50/60",
+    dot: "bg-indigo-600",
+  },
+  {
+    id: "teal",
+    badge: "bg-teal-100 text-teal-700",
+    btn: "bg-teal-600 hover:bg-teal-700",
+    cardActive: "border-teal-600 bg-teal-50/70 ring-1 ring-teal-600",
+    cardIdle: "border-teal-200 bg-teal-50/30 hover:bg-teal-50/60",
+    dot: "bg-teal-600",
+  },
+  {
+    id: "fuchsia",
+    badge: "bg-fuchsia-100 text-fuchsia-700",
+    btn: "bg-fuchsia-600 hover:bg-fuchsia-700",
+    cardActive: "border-fuchsia-600 bg-fuchsia-50/70 ring-1 ring-fuchsia-600",
+    cardIdle: "border-fuchsia-200 bg-fuchsia-50/30 hover:bg-fuchsia-50/60",
+    dot: "bg-fuchsia-600",
+  },
+  {
+    id: "sky",
+    badge: "bg-sky-100 text-sky-700",
+    btn: "bg-sky-600 hover:bg-sky-700",
+    cardActive: "border-sky-600 bg-sky-50/70 ring-1 ring-sky-600",
+    cardIdle: "border-sky-200 bg-sky-50/30 hover:bg-sky-50/60",
+    dot: "bg-sky-600",
+  },
+];
+
+function getAutoTeacherTheme(seedText: string) {
+  const clean = (seedText || "guru").toLowerCase().trim();
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = clean.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % TEACHER_THEMES.length;
+  return TEACHER_THEMES[index];
+}
 
 export default function RuangGuruPage() {
   const router = useRouter();
   const [guru, setGuru] = useState<any>(null);
+  const [availableRombels, setAvailableRombels] = useState<string[]>([]);
   const [assignments, setAssignments] = useState<any[]>([]);
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [classStudents, setClassStudents] = useState<any[]>([]);
@@ -28,17 +98,14 @@ export default function RuangGuruPage() {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
 
-  // Form Pembuatan Tugas Baru
   const [taskForm, setTaskForm] = useState({
     judul: "",
     deskripsi: "",
     rombel_target: "",
     format_tugas: "esai_gambar",
     tenggat_waktu: "",
-    tema_warna: "blue",
   });
 
-  // State Input Nilai & Komentar Guru per Submission
   const [grades, setGrades] = useState<{
     [key: number]: { nilai: string; catatan: string };
   }>({});
@@ -49,18 +116,35 @@ export default function RuangGuruPage() {
       const { user } = await res.json();
       if (!user) return router.push("/login");
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
+      const [{ data: profile }, { data: settings }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).single(),
+        supabase.from("school_settings").select("daftar_rombel").eq("id", 1).single(),
+      ]);
 
-      if (!profile || profile.role !== "guru") {
+      if (!profile || String(profile.role || "").toLowerCase() !== "guru") {
         alert("Akses khusus Guru.");
         return router.push("/");
       }
 
       setGuru(profile);
+
+      const guruRombels = Array.isArray(profile.rombel_diampu)
+        ? profile.rombel_diampu.map((r: any) => String(r).trim()).filter(Boolean)
+        : String(profile.rombel_diampu || "")
+            .split(",")
+            .map((r) => r.trim())
+            .filter(Boolean);
+
+      const masterRombels = Array.isArray(settings?.daftar_rombel)
+        ? settings.daftar_rombel
+        : [];
+
+      const rombelOptions = guruRombels.length > 0 ? guruRombels : masterRombels;
+      setAvailableRombels(rombelOptions);
+      if (rombelOptions.length === 1) {
+        setTaskForm((prev) => ({ ...prev, rombel_target: rombelOptions[0] }));
+      }
+
       await fetchTasks(profile.id);
       setLoading(false);
     };
@@ -82,11 +166,10 @@ export default function RuangGuruPage() {
     }
   };
 
-const handleSelectTask = async (task: any) => {
+  const handleSelectTask = async (task: any) => {
     setSelectedTask(task);
     setFilterStatus("all");
 
-    // 1. Ambil seluruh jawaban yang masuk untuk tugas ini tanpa bergantung pada nama foreign key
     const { data: subData, error: subError } = await supabase
       .from("submissions")
       .select("*")
@@ -99,7 +182,6 @@ const handleSelectTask = async (task: any) => {
 
     const rawSubs = subData || [];
 
-    // 2. Ambil seluruh profil siswa dari database untuk mencocokkan nama & NIS
     const { data: allStudents } = await supabase
       .from("profiles")
       .select("id, full_name, nis_nip, rombel")
@@ -108,7 +190,6 @@ const handleSelectTask = async (task: any) => {
     const studentList = allStudents || [];
     const studentMap = new Map(studentList.map((st) => [st.id, st]));
 
-    // Gabungkan data jawaban dengan profil siswa (mendukung student_id maupun siswa_id)
     const subs = rawSubs.map((s) => {
       const uid = s.student_id || s.siswa_id || s.user_id;
       return {
@@ -124,7 +205,6 @@ const handleSelectTask = async (task: any) => {
 
     setSubmissions(subs);
 
-    // 3. Filter siswa pada rombel_target untuk daftar "Belum Mengumpulkan"
     if (task.rombel_target) {
       const targetRombel = task.rombel_target.toLowerCase().trim();
       setClassStudents(
@@ -136,7 +216,6 @@ const handleSelectTask = async (task: any) => {
       setClassStudents([]);
     }
 
-    // 4. Isi state nilai dan komentar awal
     const initialGrades: { [key: number]: { nilai: string; catatan: string } } = {};
     subs.forEach((s) => {
       initialGrades[s.id] = {
@@ -174,7 +253,6 @@ const handleSelectTask = async (task: any) => {
       );
       alert("Nilai dan komentar berhasil disimpan!");
     } else {
-      console.error("Detail error simpan nilai:", error);
       alert("Gagal menyimpan penilaian: " + error.message);
     }
   };
@@ -190,13 +268,22 @@ const handleSelectTask = async (task: any) => {
 
   const handleCreateTask = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
     if (!guru) return;
+
+    if (!taskForm.rombel_target.trim()) {
+      alert("Silakan pilih Kelas / Rombel Tujuan terlebih dahulu.");
+      return;
+    }
+
+    const autoTheme = getAutoTeacherTheme(String(guru.id || guru.mata_pelajaran));
 
     const { data, error } = await supabase
       .from("assignments")
       .insert({
         guru_id: guru.id,
+        mata_pelajaran: guru.mata_pelajaran || "Mapel",
+        tipe_tugas: "mapel",
+        tema_warna: autoTheme.id,
         judul: taskForm.judul.trim(),
         deskripsi: taskForm.deskripsi.trim(),
         rombel_target: taskForm.rombel_target.trim(),
@@ -207,7 +294,6 @@ const handleSelectTask = async (task: any) => {
       .single();
 
     if (error) {
-      console.error("Gagal membuat tugas:", error);
       alert("Gagal membuat tugas: " + error.message);
       return;
     }
@@ -215,10 +301,9 @@ const handleSelectTask = async (task: any) => {
     setTaskForm({
       judul: "",
       deskripsi: "",
-      rombel_target: "",
+      rombel_target: availableRombels.length === 1 ? availableRombels[0] : "",
       format_tugas: "esai_gambar",
       tenggat_waktu: "",
-      tema_warna: "blue",
     });
 
     await fetchTasks(guru.id);
@@ -226,10 +311,10 @@ const handleSelectTask = async (task: any) => {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" }); router.push("/login");;
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
   };
 
-  // Hitung statistik pengumpulan & siswa yang belum mengumpulkan
   const submittedStudentIds = new Set(submissions.map((s) => s.student_id));
   const missingStudents = classStudents.filter((st) => !submittedStudentIds.has(st.id));
   const gradedCount = submissions.filter((s) => s.nilai !== null && s.nilai !== undefined).length;
@@ -244,19 +329,24 @@ const handleSelectTask = async (task: any) => {
 
   if (loading) return <div className="p-10 text-center text-sm">Memuat Ruang Guru...</div>;
 
+  const teacherTheme = getAutoTeacherTheme(String(guru?.id || guru?.mata_pelajaran));
+
   return (
     <div className="min-h-screen bg-slate-50 py-8 px-4 text-slate-900">
       <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header Profil Guru */}
+        {/* Header Profil Guru (Warna Otomatis Unik per Guru) */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 flex flex-wrap justify-between items-center gap-4">
           <div>
-            <span className="text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">
+            <span
+              className={`text-xs font-bold uppercase px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 ${teacherTheme.badge}`}
+            >
+              <span className={`w-2 h-2 rounded-full ${teacherTheme.dot}`} />
               Ruang Guru • {guru?.mata_pelajaran || "Mata Pelajaran"}
             </span>
             <h1 className="text-2xl font-bold text-slate-900 mt-2">{guru?.full_name}</h1>
             <p className="text-xs text-slate-500">
               NIP: {guru?.nis_nip} • Rombel Diampu:{" "}
-              {guru?.rombel_diampu?.length ? guru.rombel_diampu.join(", ") : "Semua Kelas"}
+              {availableRombels.length > 0 ? availableRombels.join(", ") : "Semua Kelas"}
             </p>
           </div>
           <button
@@ -268,7 +358,7 @@ const handleSelectTask = async (task: any) => {
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* Kolom Kiri: Form Buat Tugas Baru */}
+          {/* Kolom Kiri: Form Buat Tugas Baru (Tanpa Pilihan Warna Manual) */}
           <form
             onSubmit={handleCreateTask}
             className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3.5 h-fit"
@@ -290,17 +380,44 @@ const handleSelectTask = async (task: any) => {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-600">
-                Kelas / Rombel Tujuan
+              <label className="text-xs font-semibold text-slate-600 block mb-1">
+                Kelas / Rombel Tujuan{" "}
+                {taskForm.rombel_target && (
+                  <span className="text-blue-600 font-bold">({taskForm.rombel_target})</span>
+                )}
               </label>
-              <input
-                type="text"
-                required
-                placeholder="Contoh: vii a"
-                value={taskForm.rombel_target}
-                onChange={(e) => setTaskForm({ ...taskForm, rombel_target: e.target.value })}
-                className="w-full border rounded-lg p-2.5 text-sm mt-1"
-              />
+
+              {availableRombels.length > 0 ? (
+                <div className="grid grid-cols-3 gap-1.5 p-2.5 border rounded-xl bg-slate-50 max-h-40 overflow-y-auto">
+                  {availableRombels.map((kelas) => {
+                    const isSelected = taskForm.rombel_target === kelas;
+                    return (
+                      <button
+                        key={kelas}
+                        type="button"
+                        onClick={() => setTaskForm({ ...taskForm, rombel_target: kelas })}
+                        className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${
+                          isSelected
+                            ? `${teacherTheme.btn} text-white border-transparent shadow-xs`
+                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                        }`}
+                      >
+                        {isSelected && <Check className="w-3 h-3 shrink-0" />}
+                        <span>{kelas}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: VII A"
+                  value={taskForm.rombel_target}
+                  onChange={(e) => setTaskForm({ ...taskForm, rombel_target: e.target.value })}
+                  className="w-full border rounded-lg p-2.5 text-sm mt-1"
+                />
+              )}
             </div>
 
             <div>
@@ -308,7 +425,7 @@ const handleSelectTask = async (task: any) => {
               <select
                 value={taskForm.format_tugas}
                 onChange={(e) => setTaskForm({ ...taskForm, format_tugas: e.target.value })}
-                className="w-full border rounded-lg p-2.5 text-sm mt-1"
+                className="w-full border rounded-lg p-2.5 text-sm mt-1 bg-white"
               >
                 <option value="esai_gambar">Tulisan / Esai & Foto (Kamera/Galeri)</option>
                 <option value="tautan_eksternal">Tautan Google Form / Quizizz / Drive</option>
@@ -343,44 +460,14 @@ const handleSelectTask = async (task: any) => {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700"
+              className={`w-full text-white py-2.5 rounded-xl text-sm font-semibold transition ${teacherTheme.btn}`}
             >
               Terbitkan Tugas
             </button>
-            <div>
-              <label className="text-xs font-semibold text-slate-600 block mb-1.5">
-                Tema Warna Halaman Tugas
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: "blue", label: "Biru", dot: "bg-blue-600" },
-                  { id: "emerald", label: "Hijau", dot: "bg-emerald-600" },
-                  { id: "purple", label: "Ungu", dot: "bg-purple-600" },
-                  { id: "amber", label: "Oranye", dot: "bg-amber-500" },
-                  { id: "rose", label: "Merah", dot: "bg-rose-600" },
-                  { id: "cyan", label: "Toska", dot: "bg-cyan-600" },
-                ].map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setTaskForm({ ...taskForm, tema_warna: c.id })}
-                    className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-semibold ${
-                      taskForm.tema_warna === c.id
-                        ? "border-slate-900 bg-slate-100"
-                        : "border-slate-200 hover:bg-slate-50"
-                    }`}
-                  >
-                    <span className={`w-3 h-3 rounded-full ${c.dot}`} />
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </form>
 
           {/* Kolom Tengah & Kanan: Daftar Tugas + Panel Penilaian & Komentar */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Daftar Tugas yang Diberikan */}
             <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
               <h2 className="font-bold text-lg text-slate-900 flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-blue-600" /> Daftar Tugas yang Diberikan
@@ -398,12 +485,15 @@ const handleSelectTask = async (task: any) => {
                       onClick={() => handleSelectTask(t)}
                       className={`p-4 rounded-xl border cursor-pointer transition flex justify-between items-start gap-2 ${
                         selectedTask?.id === t.id
-                          ? "border-blue-600 bg-blue-50/60 ring-1 ring-blue-600"
-                          : "border-slate-200 hover:bg-slate-50"
+                          ? teacherTheme.cardActive
+                          : teacherTheme.cardIdle
                       }`}
                     >
                       <div>
-                        <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                        <span
+                          className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded inline-flex items-center gap-1.5 ${teacherTheme.badge}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${teacherTheme.dot}`} />
                           Kelas: {t.rombel_target}
                         </span>
                         <h3 className="font-bold text-slate-900 text-sm mt-1.5">{t.judul}</h3>
@@ -426,7 +516,6 @@ const handleSelectTask = async (task: any) => {
               )}
             </div>
 
-            {/* Panel Penilaian & Komentar Langsung */}
             {selectedTask && (
               <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-5">
                 <div className="flex flex-wrap justify-between items-start gap-3 border-b pb-4">
@@ -439,7 +528,6 @@ const handleSelectTask = async (task: any) => {
                     </h2>
                   </div>
 
-                  {/* Ringkasan Statistik */}
                   <div className="flex flex-wrap gap-2 text-xs">
                     <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">
                       Dinilai: {gradedCount}
@@ -453,7 +541,6 @@ const handleSelectTask = async (task: any) => {
                   </div>
                 </div>
 
-                {/* Filter Tab Status */}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -501,7 +588,6 @@ const handleSelectTask = async (task: any) => {
                   </button>
                 </div>
 
-                {/* Tampilan Daftar Siswa yang Belum Mengumpulkan */}
                 {filterStatus === "missing" ? (
                   missingStudents.length === 0 ? (
                     <p className="text-sm text-emerald-700 bg-emerald-50 p-4 rounded-xl">
@@ -532,7 +618,6 @@ const handleSelectTask = async (task: any) => {
                     Tidak ada data jawaban siswa pada kategori ini.
                   </p>
                 ) : (
-                  /* Daftar Jawaban Siswa + Kolom Penilaian & Komentar Langsung */
                   <div className="space-y-4">
                     {filteredSubmissions.map((sub) => {
                       const hasGrade = sub.nilai !== null && sub.nilai !== undefined;
@@ -564,7 +649,6 @@ const handleSelectTask = async (task: any) => {
                             </div>
                           </div>
 
-                          {/* Isi Jawaban Teks */}
                           {sub.jawaban_teks && (
                             <div className="bg-white p-3 rounded-lg border text-sm text-slate-800 whitespace-pre-line">
                               <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 mb-1">
@@ -574,7 +658,6 @@ const handleSelectTask = async (task: any) => {
                             </div>
                           )}
 
-                          {/* Tautan Eksternal */}
                           {sub.tautan_eksternal && (
                             <a
                               href={sub.tautan_eksternal}
@@ -586,7 +669,6 @@ const handleSelectTask = async (task: any) => {
                             </a>
                           )}
 
-                          {/* Lampiran Foto */}
                           {sub.gambar_url && (
                             <div>
                               <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 mb-1">
@@ -602,7 +684,6 @@ const handleSelectTask = async (task: any) => {
                             </div>
                           )}
 
-                          {/* Form Penilaian & Komentar Langsung */}
                           <div className="pt-3 border-t border-slate-200 space-y-2.5">
                             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
                               <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
