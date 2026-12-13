@@ -17,8 +17,23 @@ import {
   Eye,
   EyeOff,
   Search,
+  Plus,
+  X,
+  Check,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+
+const DEFAULT_ROMBEL_LIST = [
+  "VII A",
+  "VII B",
+  "VII C",
+  "VIII A",
+  "VIII B",
+  "VIII C",
+  "IX A",
+  "IX B",
+  "IX C",
+];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -31,6 +46,11 @@ export default function AdminDashboardPage() {
   const [programTasks, setProgramTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploadingAsset, setUploadingAsset] = useState(false);
+
+  // Master Daftar Rombel Sekolah
+  const [rombelList, setRombelList] = useState<string[]>(DEFAULT_ROMBEL_LIST);
+  const [newRombelInput, setNewRombelInput] = useState("");
+  const [savingRombel, setSavingRombel] = useState(false);
 
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState<"all" | "guru" | "siswa">("all");
@@ -68,7 +88,7 @@ export default function AdminDashboardPage() {
     role: "siswa",
     rombel: "",
     mata_pelajaran: "",
-    rombel_diampu: "",
+    rombel_diampu: [] as string[],
     prestasi: "",
   });
 
@@ -94,52 +114,6 @@ export default function AdminDashboardPage() {
     deskripsi: "",
     tema_warna: "amber",
   });
-
-  const refreshData = async () => {
-    const [pRes, sRes, settingsRes, infoRes, taskRes] = await Promise.all([
-      supabase.from("profiles").select("*"),
-      supabase.from("school_data").select("*").order("id", { ascending: false }),
-      supabase.from("school_settings").select("*").eq("id", 1).single(),
-      supabase.from("informasi").select("*").order("id", { ascending: false }),
-      supabase
-        .from("assignments")
-        .select("*")
-        .eq("tipe_tugas", "program_sekolah")
-        .order("id", { ascending: false }),
-    ]);
-
-    setProfiles(Array.isArray(pRes.data) ? pRes.data : []);
-    setSchoolData(Array.isArray(sRes.data) ? sRes.data : []);
-    setInformasiList(Array.isArray(infoRes.data) ? infoRes.data : []);
-    setProgramTasks(Array.isArray(taskRes.data) ? taskRes.data : []);
-
-    const settingsData = settingsRes.data;
-    if (settingsData) {
-      setHomeForm({
-        nama_sekolah: settingsData.nama_sekolah || "",
-        tagline: settingsData.tagline || "",
-        logo_url: settingsData.logo_url || "",
-        hero_image_url: settingsData.hero_image_url || "",
-        hero_judul: settingsData.hero_judul || "",
-        hero_subjudul: settingsData.hero_subjudul || "",
-        nama_kepsek: settingsData.nama_kepsek || "",
-        sambutan_kepsek: settingsData.sambutan_kepsek || "",
-        visi: settingsData.visi || "",
-        misi: settingsData.misi || "",
-        alamat: settingsData.alamat || "",
-        telepon: settingsData.telepon || "",
-        email_sekolah: settingsData.email_sekolah || "",
-        instagram_url: settingsData.instagram_url || "",
-        youtube_url: settingsData.youtube_url || "",
-        promo_image_1: settingsData.promo_image_1 || "",
-        promo_judul_1: settingsData.promo_judul_1 || "",
-        promo_image_2: settingsData.promo_image_2 || "",
-        promo_judul_2: settingsData.promo_judul_2 || "",
-        promo_image_3: settingsData.promo_image_3 || "",
-        promo_judul_3: settingsData.promo_judul_3 || "",
-      });
-    }
-  };
 
   useEffect(() => {
     const checkAdminAndFetch = async () => {
@@ -173,6 +147,100 @@ export default function AdminDashboardPage() {
 
     checkAdminAndFetch();
   }, [router]);
+
+  const refreshData = async () => {
+    const [pRes, sRes, settingsRes, infoRes, taskRes] = await Promise.all([
+      supabase.from("profiles").select("*"),
+      supabase.from("school_data").select("*").order("id", { ascending: false }),
+      supabase.from("school_settings").select("*").eq("id", 1).single(),
+      supabase.from("informasi").select("*").order("id", { ascending: false }),
+      supabase
+        .from("assignments")
+        .select("*")
+        .eq("tipe_tugas", "program_sekolah")
+        .order("id", { ascending: false }),
+    ]);
+
+    setProfiles(Array.isArray(pRes.data) ? pRes.data : []);
+    setSchoolData(Array.isArray(sRes.data) ? sRes.data : []);
+    setInformasiList(Array.isArray(infoRes.data) ? infoRes.data : []);
+    setProgramTasks(Array.isArray(taskRes.data) ? taskRes.data : []);
+
+    const settingsData = settingsRes.data;
+    if (settingsData) {
+      if (Array.isArray(settingsData.daftar_rombel) && settingsData.daftar_rombel.length > 0) {
+        setRombelList(settingsData.daftar_rombel);
+      }
+      setHomeForm({
+        nama_sekolah: settingsData.nama_sekolah || "",
+        tagline: settingsData.tagline || "",
+        logo_url: settingsData.logo_url || "",
+        hero_image_url: settingsData.hero_image_url || "",
+        hero_judul: settingsData.hero_judul || "",
+        hero_subjudul: settingsData.hero_subjudul || "",
+        nama_kepsek: settingsData.nama_kepsek || "",
+        sambutan_kepsek: settingsData.sambutan_kepsek || "",
+        visi: settingsData.visi || "",
+        misi: settingsData.misi || "",
+        alamat: settingsData.alamat || "",
+        telepon: settingsData.telepon || "",
+        email_sekolah: settingsData.email_sekolah || "",
+        instagram_url: settingsData.instagram_url || "",
+        youtube_url: settingsData.youtube_url || "",
+        promo_image_1: settingsData.promo_image_1 || "",
+        promo_judul_1: settingsData.promo_judul_1 || "",
+        promo_image_2: settingsData.promo_image_2 || "",
+        promo_judul_2: settingsData.promo_judul_2 || "",
+        promo_image_3: settingsData.promo_image_3 || "",
+        promo_judul_3: settingsData.promo_judul_3 || "",
+      });
+    }
+  };
+
+  // Simpan master daftar rombel ke school_settings
+  const saveMasterRombel = async (updatedList: string[]) => {
+    setSavingRombel(true);
+    setRombelList(updatedList);
+    const { error } = await supabase
+      .from("school_settings")
+      .update({ daftar_rombel: updatedList })
+      .eq("id", 1);
+
+    if (error) {
+      alert("Gagal menyimpan daftar rombel: " + error.message);
+    }
+    setSavingRombel(false);
+  };
+
+  const handleAddRombelItem = async () => {
+    const clean = newRombelInput.trim().toUpperCase();
+    if (!clean) return;
+    if (rombelList.includes(clean)) {
+      alert(`Rombel "${clean}" sudah ada di daftar.`);
+      return;
+    }
+    const updated = [...rombelList, clean];
+    setNewRombelInput("");
+    await saveMasterRombel(updated);
+  };
+
+  const handleRemoveRombelItem = async (target: string) => {
+    if (!confirm(`Hapus kelas "${target}" dari pilihan rombel?`)) return;
+    const updated = rombelList.filter((r) => r !== target);
+    await saveMasterRombel(updated);
+  };
+
+  const toggleGuruRombel = (kelas: string) => {
+    setUserForm((prev) => {
+      const exists = prev.rombel_diampu.includes(kelas);
+      return {
+        ...prev,
+        rombel_diampu: exists
+          ? prev.rombel_diampu.filter((k) => k !== kelas)
+          : [...prev.rombel_diampu, kelas],
+      };
+    });
+  };
 
   const handleUploadSchoolImage = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -289,12 +357,13 @@ export default function AdminDashboardPage() {
       .from("school_settings")
       .update({
         ...homeForm,
+        daftar_rombel: rombelList,
         updated_at: new Date().toISOString(),
       })
       .eq("id", 1);
 
     if (!error) {
-      alert("Tampilan Beranda, Logo, dan Galeri Kegiatan berhasil diperbarui!");
+      alert("Tampilan Beranda, Logo, dan Daftar Rombel berhasil diperbarui!");
     } else {
       alert("Gagal menyimpan pengaturan beranda: " + error.message);
     }
@@ -303,12 +372,13 @@ export default function AdminDashboardPage() {
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const rombelArray = userForm.rombel_diampu
-      ? userForm.rombel_diampu
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean)
-      : [];
+    if (userForm.role === "siswa" && !userForm.rombel.trim()) {
+      alert("Silakan pilih salah satu Rombel / Kelas untuk siswa.");
+      return;
+    }
+
+    const rombelArray = userForm.rombel_diampu;
+    const rombelCommaText = rombelArray.join(", ");
 
     if (editingUserId) {
       const res = await fetch("/api/admin/update-user", {
@@ -317,6 +387,7 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({
           id: editingUserId,
           ...userForm,
+          rombel_diampu: rombelCommaText,
         }),
       }).catch(() => null);
 
@@ -352,7 +423,10 @@ export default function AdminDashboardPage() {
       const res = await fetch("/api/admin/create-user", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(userForm),
+        body: JSON.stringify({
+          ...userForm,
+          rombel_diampu: rombelCommaText,
+        }),
       });
 
       const rawText = await res.text();
@@ -364,11 +438,16 @@ export default function AdminDashboardPage() {
       }
 
       if (res.ok) {
-        if (userForm.password.trim() && userForm.nis_nip.trim()) {
-          await supabase
-            .from("profiles")
-            .update({ password: userForm.password.trim() })
-            .eq("nis_nip", userForm.nis_nip.trim());
+        if (userForm.nis_nip.trim()) {
+          const patchData: any = {};
+          if (userForm.password.trim()) patchData.password = userForm.password.trim();
+          if (userForm.role === "guru") patchData.rombel_diampu = rombelArray;
+          if (Object.keys(patchData).length > 0) {
+            await supabase
+              .from("profiles")
+              .update(patchData)
+              .eq("nis_nip", userForm.nis_nip.trim());
+          }
         }
         alert("Akun Guru/Siswa berhasil dibuat dan disimpan ke database!");
         resetUserForm();
@@ -403,13 +482,20 @@ export default function AdminDashboardPage() {
       role: "siswa",
       rombel: "",
       mata_pelajaran: "",
-      rombel_diampu: "",
+      rombel_diampu: [],
       prestasi: "",
     });
   };
 
   const startEditUser = (user: any) => {
     setEditingUserId(String(user.id));
+    const parsedRombelDiampu = Array.isArray(user.rombel_diampu)
+      ? user.rombel_diampu.map((r: any) => String(r).trim()).filter(Boolean)
+      : String(user.rombel_diampu || "")
+          .split(",")
+          .map((r) => r.trim())
+          .filter(Boolean);
+
     setUserForm({
       password: String(user.password || ""),
       nis_nip: String(user.nis_nip || ""),
@@ -417,9 +503,7 @@ export default function AdminDashboardPage() {
       role: String(user.role || "siswa").toLowerCase(),
       rombel: String(user.rombel || ""),
       mata_pelajaran: String(user.mata_pelajaran || ""),
-      rombel_diampu: Array.isArray(user.rombel_diampu)
-        ? user.rombel_diampu.join(", ")
-        : String(user.rombel_diampu || ""),
+      rombel_diampu: parsedRombelDiampu,
       prestasi: String(user.prestasi || ""),
     });
   };
@@ -869,273 +953,380 @@ export default function AdminDashboardPage() {
         )}
 
         {activeTab === "users" && (
-          <div className="grid lg:grid-cols-3 gap-6">
-            <form
-              onSubmit={handleSaveUser}
-              className="bg-white p-6 rounded-2xl border space-y-3.5 h-fit"
-            >
-              <h2 className="font-bold text-lg text-slate-900 flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-blue-600" />
-                {editingUserId ? "Edit Data Pengguna" : "Tambah Akun Baru"}
-              </h2>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-600">Peran Akun</label>
-                <select
-                  value={userForm.role}
-                  onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-sm mt-1 bg-white"
-                >
-                  <option value="siswa">Siswa</option>
-                  <option value="guru">Guru</option>
-                </select>
-              </div>
-
-              <input
-                type="text"
-                placeholder={userForm.role === "guru" ? "ID / NIP Guru" : "ID / NIS Siswa"}
-                required
-                value={userForm.nis_nip}
-                onChange={(e) => setUserForm({ ...userForm, nis_nip: e.target.value })}
-                className="w-full border rounded-lg p-2 text-sm"
-              />
-
-              <input
-                type="text"
-                placeholder="Nama Lengkap"
-                required
-                value={userForm.full_name}
-                onChange={(e) => setUserForm({ ...userForm, full_name: e.target.value })}
-                className="w-full border rounded-lg p-2 text-sm"
-              />
-
-              <input
-                type="text"
-                placeholder={
-                  editingUserId
-                    ? "Password Baru (kosongkan jika tidak diubah)"
-                    : "Password Login (min. 6 karakter)"
-                }
-                required={!editingUserId}
-                value={userForm.password}
-                onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-                className="w-full border rounded-lg p-2 text-sm"
-              />
-
-              {userForm.role === "siswa" ? (
-                <input
-                  type="text"
-                  placeholder="Rombel / Kelas (contoh: VII A atau XI IPA 2)"
-                  required
-                  value={userForm.rombel}
-                  onChange={(e) => setUserForm({ ...userForm, rombel: e.target.value })}
-                  className="w-full border rounded-lg p-2 text-sm"
-                />
-              ) : (
-                <>
-                  <input
-                    type="text"
-                    placeholder="Mata Pelajaran yang Diampu"
-                    required
-                    value={userForm.mata_pelajaran}
-                    onChange={(e) =>
-                      setUserForm({ ...userForm, mata_pelajaran: e.target.value })
-                    }
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Rombel Diampu (pisahkan koma: X-1, X-2)"
-                    value={userForm.rombel_diampu}
-                    onChange={(e) =>
-                      setUserForm({ ...userForm, rombel_diampu: e.target.value })
-                    }
-                    className="w-full border rounded-lg p-2 text-sm"
-                  />
-                </>
-              )}
-
-              <textarea
-                rows={2}
-                placeholder="Catatan Prestasi (opsional)"
-                value={userForm.prestasi}
-                onChange={(e) => setUserForm({ ...userForm, prestasi: e.target.value })}
-                className="w-full border rounded-lg p-2 text-sm"
-              />
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="submit"
-                  className="flex-1 bg-blue-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700"
-                >
-                  {editingUserId ? "Simpan Perubahan" : "Daftarkan Akun"}
-                </button>
-                {editingUserId && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingUserId(null);
-                      resetUserForm();
-                    }}
-                    className="px-3 py-2 bg-slate-200 rounded-xl text-xs font-medium"
-                  >
-                    Batal
-                  </button>
-                )}
-              </div>
-            </form>
-
-            <div className="lg:col-span-2 bg-white p-6 rounded-2xl border space-y-4">
-              <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
+          <div className="space-y-6">
+            {/* Bar Pengelola Daftar Rombel Sekolah (Isi Langsung Sekali Saja) */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-bold text-lg text-slate-900">
-                    Daftar Akun Guru & Siswa ({filteredUsers.length})
+                  <h2 className="font-bold text-sm text-slate-900">
+                    Daftar Kelas / Rombel Sekolah ({rombelList.length} Kelas)
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Klik ikon mata untuk melihat password, atau ikon pensil untuk mengedit akun.
+                    Tambahkan daftar rombel di sini agar saat input Guru & Siswa cukup klik pilih
+                    kelasnya saja tanpa mengetik manual.
                   </p>
                 </div>
-
-                <div className="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
-                  {(
-                    [
-                      { id: "all", label: "Semua" },
-                      { id: "guru", label: "Guru" },
-                      { id: "siswa", label: "Siswa" },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setUserRoleFilter(f.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                        userRoleFilter === f.id
-                          ? "bg-white text-blue-600 shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="Tambah Rombel (misal: VII D)"
+                    value={newRombelInput}
+                    onChange={(e) => setNewRombelInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddRombelItem();
+                      }
+                    }}
+                    className="border rounded-lg px-3 py-1.5 text-xs w-44"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingRombel}
+                    onClick={handleAddRombelItem}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Tambah
+                  </button>
                 </div>
               </div>
 
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {rombelList.map((kelas) => (
+                  <span
+                    key={kelas}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200"
+                  >
+                    {kelas}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveRombelItem(kelas)}
+                      title={`Hapus ${kelas}`}
+                      className="text-slate-400 hover:text-red-600"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid lg:grid-cols-3 gap-6">
+              <form
+                onSubmit={handleSaveUser}
+                className="bg-white p-6 rounded-2xl border space-y-3.5 h-fit"
+              >
+                <h2 className="font-bold text-lg text-slate-900 flex items-center gap-2">
+                  <UserPlus className="w-5 h-5 text-blue-600" />
+                  {editingUserId ? "Edit Data Pengguna" : "Tambah Akun Baru"}
+                </h2>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-600">Peran Akun</label>
+                  <select
+                    value={userForm.role}
+                    onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
+                    className="w-full border rounded-lg p-2 text-sm mt-1 bg-white"
+                  >
+                    <option value="siswa">Siswa</option>
+                    <option value="guru">Guru</option>
+                  </select>
+                </div>
+
                 <input
                   type="text"
-                  placeholder="Cari berdasarkan nama, ID/NIS/NIP, kelas, atau mata pelajaran..."
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  className="w-full border rounded-xl pl-9 pr-3 py-2 text-sm"
+                  placeholder={userForm.role === "guru" ? "ID / NIP Guru" : "ID / NIS Siswa"}
+                  required
+                  value={userForm.nis_nip}
+                  onChange={(e) => setUserForm({ ...userForm, nis_nip: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm"
                 />
-              </div>
 
-              {filteredUsers.length === 0 ? (
-                <div className="text-center py-10 text-sm text-slate-500 border border-dashed rounded-xl">
-                  Belum ada data guru atau siswa yang sesuai.
-                </div>
-              ) : (
-                <div className="overflow-x-auto border rounded-xl">
-                  <table className="w-full text-left border-collapse text-sm">
-                    <thead>
-                      <tr className="bg-slate-50 border-b text-xs uppercase text-slate-600">
-                        <th className="py-3 px-3.5">ID / NIS / NIP</th>
-                        <th className="py-3 px-3.5">Nama & Keterangan</th>
-                        <th className="py-3 px-3.5">Peran</th>
-                        <th className="py-3 px-3.5">Password</th>
-                        <th className="py-3 px-3.5 text-right">Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {filteredUsers.map((u, idx) => {
-                        const uid = String(u.id || idx);
-                        const isShown = !!visiblePasswords[uid];
-                        const isGuru = String(u.role || "").toLowerCase().trim() === "guru";
-                        const rombelText = Array.isArray(u.rombel_diampu)
-                          ? u.rombel_diampu.join(", ")
-                          : String(u.rombel_diampu || "");
+                <input
+                  type="text"
+                  placeholder="Nama Lengkap"
+                  required
+                  value={userForm.full_name}
+                  onChange={(e) => setUserForm({ ...userForm, full_name: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm"
+                />
 
+                <input
+                  type="text"
+                  placeholder={
+                    editingUserId
+                      ? "Password Baru (kosongkan jika tidak diubah)"
+                      : "Password Login (min. 6 karakter)"
+                  }
+                  required={!editingUserId}
+                  value={userForm.password}
+                  onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm"
+                />
+
+                {userForm.role === "siswa" ? (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-600 block">
+                      Pilih Rombel / Kelas Siswa{" "}
+                      {userForm.rombel && (
+                        <span className="text-blue-600 font-bold">({userForm.rombel})</span>
+                      )}
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5 p-2.5 border rounded-xl bg-slate-50 max-h-44 overflow-y-auto">
+                      {rombelList.map((kelas) => {
+                        const isSelected = userForm.rombel === kelas;
                         return (
-                          <tr key={uid} className="hover:bg-slate-50/80">
-                            <td className="py-3 px-3.5 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
-                              {u.nis_nip || "-"}
-                            </td>
-                            <td className="py-3 px-3.5">
-                              <div className="font-semibold text-slate-900">
-                                {u.full_name || "-"}
-                              </div>
-                              <div className="text-xs text-slate-500">
-                                {isGuru
-                                  ? `Mapel: ${u.mata_pelajaran || "-"}${
-                                      rombelText ? ` • Kelas: ${rombelText}` : ""
-                                    }`
-                                  : `Kelas / Rombel: ${u.rombel || "-"}`}
-                              </div>
-                            </td>
-                            <td className="py-3 px-3.5 whitespace-nowrap">
-                              <span
-                                className={`text-[11px] font-bold uppercase px-2.5 py-1 rounded-full ${
-                                  isGuru
-                                    ? "bg-emerald-50 text-emerald-700"
-                                    : "bg-blue-50 text-blue-700"
-                                }`}
-                              >
-                                {u.role || "siswa"}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3.5 whitespace-nowrap">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-mono text-xs bg-slate-100 px-2 py-1 rounded text-slate-800">
-                                  {u.password
-                                    ? isShown
-                                      ? String(u.password)
-                                      : "••••••••"
-                                    : "(Klik Edit utk set)"}
-                                </span>
-                                {u.password && (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleShowPassword(uid)}
-                                    title={isShown ? "Sembunyikan Password" : "Lihat Password"}
-                                    className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
-                                  >
-                                    {isShown ? (
-                                      <EyeOff className="w-3.5 h-3.5" />
-                                    ) : (
-                                      <Eye className="w-3.5 h-3.5" />
-                                    )}
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-3.5 text-right whitespace-nowrap">
-                              <div className="inline-flex gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => startEditUser(u)}
-                                  title="Edit Data & Password"
-                                  className="p-2 bg-amber-50 text-amber-700 rounded-lg hover:bg-amber-100"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteUser(u)}
-                                  title="Hapus Akun"
-                                  className="p-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
+                          <button
+                            key={kelas}
+                            type="button"
+                            onClick={() => setUserForm({ ...userForm, rombel: kelas })}
+                            className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${
+                              isSelected
+                                ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                                : "bg-white text-slate-700 border-slate-200 hover:bg-blue-50"
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3 h-3 shrink-0" />}
+                            <span>{kelas}</span>
+                          </button>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      placeholder="Mata Pelajaran yang Diampu"
+                      required
+                      value={userForm.mata_pelajaran}
+                      onChange={(e) =>
+                        setUserForm({ ...userForm, mata_pelajaran: e.target.value })
+                      }
+                      className="w-full border rounded-lg p-2 text-sm"
+                    />
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold text-slate-600">
+                          Klik Rombel yang Diampu ({userForm.rombel_diampu.length} dipilih)
+                        </label>
+                        {userForm.rombel_diampu.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setUserForm({ ...userForm, rombel_diampu: [] })}
+                            className="text-[11px] text-red-600 hover:underline"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 p-2.5 border rounded-xl bg-slate-50 max-h-44 overflow-y-auto">
+                        {rombelList.map((kelas) => {
+                          const isChecked = userForm.rombel_diampu.includes(kelas);
+                          return (
+                            <button
+                              key={kelas}
+                              type="button"
+                              onClick={() => toggleGuruRombel(kelas)}
+                              className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-semibold border transition ${
+                                isChecked
+                                  ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                                  : "bg-white text-slate-700 border-slate-200 hover:bg-emerald-50"
+                              }`}
+                            >
+                              {isChecked && <Check className="w-3 h-3 shrink-0" />}
+                              <span>{kelas}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <textarea
+                  rows={2}
+                  placeholder="Catatan Prestasi / Motto (opsional)"
+                  value={userForm.prestasi}
+                  onChange={(e) => setUserForm({ ...userForm, prestasi: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm"
+                />
+
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="submit"
+                    className="flex-1 bg-blue-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700"
+                  >
+                    {editingUserId ? "Simpan Perubahan" : "Daftarkan Akun"}
+                  </button>
+                  {editingUserId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingUserId(null);
+                        resetUserForm();
+                      }}
+                      className="px-3 py-2 bg-slate-200 rounded-xl text-xs font-medium"
+                    >
+                      Batal
+                    </button>
+                  )}
                 </div>
-              )}
+              </form>
+
+              <div className="lg:col-span-2 bg-white p-6 rounded-2xl border space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
+                  <div>
+                    <h2 className="font-bold text-lg text-slate-900">
+                      Daftar Akun Guru & Siswa ({filteredUsers.length})
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Klik ikon mata untuk melihat password, atau ikon pensil untuk mengedit akun.
+                    </p>
+                  </div>
+
+                  <div className="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+                    {(
+                      [
+                        { id: "all", label: "Semua" },
+                        { id: "guru", label: "Guru" },
+                        { id: "siswa", label: "Siswa" },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setUserRoleFilter(f.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                          userRoleFilter === f.id
+                            ? "bg-white text-blue-600 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Cari berdasarkan nama, ID/NIS/NIP, kelas, atau mata pelajaran..."
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="w-full border rounded-xl pl-9 pr-3 py-2 text-sm"
+                  />
+                </div>
+
+                {filteredUsers.length === 0 ? (
+                  <div className="text-center py-10 text-sm text-slate-500 border border-dashed rounded-xl">
+                    Belum ada data guru atau siswa yang sesuai.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border rounded-xl">
+                    <table className="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr className="bg-slate-50 border-b text-xs uppercase text-slate-600">
+                          <th className="py-3 px-3.5">ID / NIS / NIP</th>
+                          <th className="py-3 px-3.5">Nama & Keterangan</th>
+                          <th className="py-3 px-3.5">Peran</th>
+                          <th className="py-3 px-3.5">Password</th>
+                          <th className="py-3 px-3.5 text-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {filteredUsers.map((u, idx) => {
+                          const uid = String(u.id || idx);
+                          const isShown = !!visiblePasswords[uid];
+                          const isGuru = String(u.role || "").toLowerCase().trim() === "guru";
+                          const rombelText = Array.isArray(u.rombel_diampu)
+                            ? u.rombel_diampu.join(", ")
+                            : String(u.rombel_diampu || "");
+
+                          return (
+                            <tr key={uid} className="hover:bg-slate-50/80">
+                              <td className="py-3 px-3.5 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
+                                {u.nis_nip || "-"}
+                              </td>
+                              <td className="py-3 px-3.5">
+                                <div className="font-semibold text-slate-900">
+                                  {u.full_name || "-"}
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  {isGuru
+                                    ? `Mapel: ${u.mata_pelajaran || "-"}${
+                                        rombelText ? ` • Kelas: ${rombelText}` : ""
+                                      }`
+                                    : `Kelas / Rombel: ${u.rombel || "-"}`}
+                                </div>
+                              </td>
+                              <td className="py-3 px-3.5 whitespace-nowrap">
+                                <span
+                                  className={`text-[11px] font-bold uppercase px-2.5 py-1 rounded-full ${
+                                    isGuru
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : "bg-blue-50 text-blue-700"
+                                  }`}
+                                >
+                                  {u.role || "siswa"}
+                                </span>
+                              </td>
+                              <td className="py-3 px-3.5 whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono text-xs bg-slate-100 px-2 py-1 rounded text-slate-800">
+                                    {u.password
+                                      ? isShown
+                                        ? String(u.password)
+                                        : "••••••••"
+                                      : "(Klik Edit utk set)"}
+                                  </span>
+                                  {u.password && (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleShowPassword(uid)}
+                                      title={isShown ? "Sembunyikan Password" : "Lihat Password"}
+                                      className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
+                                    >
+                                      {isShown ? (
+                                        <EyeOff className="w-3.5 h-3.5" />
+                                      ) : (
+                                        <Eye className="w-3.5 h-3.5" />
+                                      )}
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                <div className="inline-flex gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => startEditUser(u)}
+                                    title="Edit Data & Password"
+                                    className="p-2 bg-amber-50 text-amber-700 rounded-lg hover:bg-amber-100"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteUser(u)}
+                                    title="Hapus Akun"
+                                    className="p-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1426,14 +1617,13 @@ export default function AdminDashboardPage() {
 
         {activeTab === "program_task" && (
           <div className="grid lg:grid-cols-3 gap-6">
-            {/* Kolom Kiri: Form Terbitkan Tugas Program */}
             <div className="bg-white p-6 rounded-2xl border space-y-4 h-fit">
               <h2 className="font-bold text-lg text-slate-900">
                 Terbitkan Tugas Program Sekolah
               </h2>
               <p className="text-xs text-slate-500">
-                Pilih kategori program sekolah (Literasi, Kokurikuler, atau Program Unggulan)
-                beserta warna temanya. Tugas akan langsung muncul di bilah Pembelajaran.
+                Pilih kategori program sekolah beserta warna temanya. Warna akan langsung
+                diterapkan pada kartu tugas dan menu Pembelajaran.
               </p>
               <form onSubmit={handleCreateProgramTask} className="space-y-3.5">
                 <div>
@@ -1480,12 +1670,42 @@ export default function AdminDashboardPage() {
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { id: "amber", label: "Oranye", dot: "bg-amber-500" },
-                      { id: "emerald", label: "Hijau", dot: "bg-emerald-600" },
-                      { id: "purple", label: "Ungu", dot: "bg-purple-600" },
-                      { id: "blue", label: "Biru", dot: "bg-blue-600" },
-                      { id: "rose", label: "Merah", dot: "bg-rose-600" },
-                      { id: "cyan", label: "Toska", dot: "bg-cyan-600" },
+                      {
+                        id: "amber",
+                        label: "Oranye",
+                        dot: "bg-amber-500",
+                        activeBtn: "border-amber-500 bg-amber-50 text-amber-800",
+                      },
+                      {
+                        id: "emerald",
+                        label: "Hijau",
+                        dot: "bg-emerald-600",
+                        activeBtn: "border-emerald-600 bg-emerald-50 text-emerald-800",
+                      },
+                      {
+                        id: "purple",
+                        label: "Ungu",
+                        dot: "bg-purple-600",
+                        activeBtn: "border-purple-600 bg-purple-50 text-purple-800",
+                      },
+                      {
+                        id: "blue",
+                        label: "Biru",
+                        dot: "bg-blue-600",
+                        activeBtn: "border-blue-600 bg-blue-50 text-blue-800",
+                      },
+                      {
+                        id: "rose",
+                        label: "Merah",
+                        dot: "bg-rose-600",
+                        activeBtn: "border-rose-600 bg-rose-50 text-rose-800",
+                      },
+                      {
+                        id: "cyan",
+                        label: "Toska",
+                        dot: "bg-cyan-600",
+                        activeBtn: "border-cyan-600 bg-cyan-50 text-cyan-800",
+                      },
                     ].map((c) => (
                       <button
                         key={c.id}
@@ -1493,13 +1713,13 @@ export default function AdminDashboardPage() {
                         onClick={() =>
                           setProgramTaskForm({ ...programTaskForm, tema_warna: c.id })
                         }
-                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold ${
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold transition ${
                           programTaskForm.tema_warna === c.id
-                            ? "border-slate-900 bg-slate-100"
-                            : "border-slate-200 hover:bg-slate-50"
+                            ? c.activeBtn
+                            : "border-slate-200 hover:bg-slate-50 text-slate-700"
                         }`}
                       >
-                        <span className={`w-3 h-3 rounded-full ${c.dot}`} />
+                        <span className={`w-3 h-3 rounded-full shrink-0 ${c.dot}`} />
                         {c.label}
                       </button>
                     ))}
@@ -1508,14 +1728,24 @@ export default function AdminDashboardPage() {
 
                 <button
                   type="submit"
-                  className="w-full justify-center bg-amber-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-amber-700 flex items-center gap-2"
+                  className={`w-full justify-center text-white px-5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition ${
+                    (
+                      {
+                        amber: "bg-amber-600 hover:bg-amber-700",
+                        emerald: "bg-emerald-600 hover:bg-emerald-700",
+                        purple: "bg-purple-600 hover:bg-purple-700",
+                        blue: "bg-blue-600 hover:bg-blue-700",
+                        rose: "bg-rose-600 hover:bg-rose-700",
+                        cyan: "bg-cyan-600 hover:bg-cyan-700",
+                      } as Record<string, string>
+                    )[programTaskForm.tema_warna] || "bg-amber-600 hover:bg-amber-700"
+                  }`}
                 >
                   <CheckCircle className="w-4 h-4" /> Terbitkan Tugas Program
                 </button>
               </form>
             </div>
 
-            {/* Kolom Kanan: Daftar Tugas Program yang Sudah Diterbitkan */}
             <div className="lg:col-span-2 bg-white p-6 rounded-2xl border space-y-3">
               <h2 className="font-bold text-lg text-slate-900">
                 Daftar Tugas Program Sekolah ({programTasks.length})
@@ -1526,29 +1756,59 @@ export default function AdminDashboardPage() {
                 </div>
               ) : (
                 programTasks.map((task) => {
-                  const dotMap: Record<string, string> = {
-                    amber: "bg-amber-500",
-                    emerald: "bg-emerald-600",
-                    purple: "bg-purple-600",
-                    blue: "bg-blue-600",
-                    rose: "bg-rose-600",
-                    cyan: "bg-cyan-600",
+                  const cardThemes: Record<
+                    string,
+                    { card: string; badge: string; dot: string }
+                  > = {
+                    amber: {
+                      card: "bg-amber-50/50 border-amber-200",
+                      badge: "bg-amber-100 text-amber-800",
+                      dot: "bg-amber-500",
+                    },
+                    emerald: {
+                      card: "bg-emerald-50/50 border-emerald-200",
+                      badge: "bg-emerald-100 text-emerald-800",
+                      dot: "bg-emerald-600",
+                    },
+                    purple: {
+                      card: "bg-purple-50/50 border-purple-200",
+                      badge: "bg-purple-100 text-purple-800",
+                      dot: "bg-purple-600",
+                    },
+                    blue: {
+                      card: "bg-blue-50/50 border-blue-200",
+                      badge: "bg-blue-100 text-blue-800",
+                      dot: "bg-blue-600",
+                    },
+                    rose: {
+                      card: "bg-rose-50/50 border-rose-200",
+                      badge: "bg-rose-100 text-rose-800",
+                      dot: "bg-rose-600",
+                    },
+                    cyan: {
+                      card: "bg-cyan-50/50 border-cyan-200",
+                      badge: "bg-cyan-100 text-cyan-800",
+                      dot: "bg-cyan-600",
+                    },
                   };
-                  const dotClass = dotMap[task.tema_warna] || "bg-amber-500";
+
+                  const theme = cardThemes[task.tema_warna] || cardThemes.amber;
 
                   return (
                     <div
                       key={task.id}
-                      className="border rounded-xl p-4 flex justify-between items-start gap-4"
+                      className={`border rounded-xl p-4 flex justify-between items-start gap-4 transition ${theme.card}`}
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className={`w-2.5 h-2.5 rounded-full ${dotClass}`} />
-                          <span className="text-[11px] uppercase font-bold bg-slate-100 px-2 py-0.5 rounded text-slate-700">
+                          <span className={`w-2.5 h-2.5 rounded-full ${theme.dot}`} />
+                          <span
+                            className={`text-[11px] uppercase font-bold px-2.5 py-0.5 rounded-md ${theme.badge}`}
+                          >
                             {task.sub_program || "Program Literasi"}
                           </span>
                         </div>
-                        <h3 className="font-bold text-slate-900">{task.judul}</h3>
+                        <h3 className="font-bold text-slate-900 mt-1">{task.judul}</h3>
                         <p className="text-xs text-slate-600 whitespace-pre-line">
                           {task.deskripsi}
                         </p>
@@ -1557,7 +1817,7 @@ export default function AdminDashboardPage() {
                         type="button"
                         onClick={() => handleDeleteProgramTask(task.id)}
                         title="Hapus Tugas Program"
-                        className="p-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 shrink-0"
+                        className="p-2 bg-white/80 text-red-600 border border-red-200 rounded-lg hover:bg-red-50 shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
