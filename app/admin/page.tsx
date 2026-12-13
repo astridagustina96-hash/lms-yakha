@@ -47,7 +47,6 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [uploadingAsset, setUploadingAsset] = useState(false);
 
-  // Master Daftar Rombel Sekolah
   const [rombelList, setRombelList] = useState<string[]>(DEFAULT_ROMBEL_LIST);
   const [newRombelInput, setNewRombelInput] = useState("");
   const [savingRombel, setSavingRombel] = useState(false);
@@ -112,7 +111,6 @@ export default function AdminDashboardPage() {
     sub_program: "Program Literasi",
     judul: "",
     deskripsi: "",
-    tema_warna: "amber",
   });
 
   useEffect(() => {
@@ -197,7 +195,12 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Simpan master daftar rombel ke school_settings
+  const getAutoProgramColor = (subProgram: string) => {
+    if (subProgram === "Tugas Kokurikuler") return "emerald";
+    if (subProgram === "Program Unggulan") return "purple";
+    return "amber";
+  };
+
   const saveMasterRombel = async (updatedList: string[]) => {
     setSavingRombel(true);
     setRombelList(updatedList);
@@ -572,22 +575,23 @@ export default function AdminDashboardPage() {
 
   const handleCreateProgramTask = async (e: React.FormEvent) => {
     e.preventDefault();
+    const autoColor = getAutoProgramColor(programTaskForm.sub_program);
+
     const { error } = await supabase.from("assignments").insert({
       judul: programTaskForm.judul,
       deskripsi: programTaskForm.deskripsi,
       tipe_tugas: "program_sekolah",
       sub_program: programTaskForm.sub_program,
       format_tugas: "esai_gambar",
-      tema_warna: programTaskForm.tema_warna,
+      tema_warna: autoColor,
     });
 
     if (!error) {
-      alert("Tugas Program Sekolah berhasil diterbitkan dengan tema warna pilihan!");
+      alert(`Tugas ${programTaskForm.sub_program} berhasil diterbitkan!`);
       setProgramTaskForm({
         sub_program: "Program Literasi",
         judul: "",
         deskripsi: "",
-        tema_warna: "amber",
       });
       await refreshData();
     } else {
@@ -954,7 +958,6 @@ export default function AdminDashboardPage() {
 
         {activeTab === "users" && (
           <div className="space-y-6">
-            {/* Bar Pengelola Daftar Rombel Sekolah (Isi Langsung Sekali Saja) */}
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1617,13 +1620,14 @@ export default function AdminDashboardPage() {
 
         {activeTab === "program_task" && (
           <div className="grid lg:grid-cols-3 gap-6">
+            {/* Kolom Kiri: Form Terbitkan Tugas Program (Tanpa Pilihan Warna) */}
             <div className="bg-white p-6 rounded-2xl border space-y-4 h-fit">
               <h2 className="font-bold text-lg text-slate-900">
                 Terbitkan Tugas Program Sekolah
               </h2>
               <p className="text-xs text-slate-500">
-                Pilih kategori program sekolah beserta warna temanya. Warna akan langsung
-                diterapkan pada kartu tugas dan menu Pembelajaran.
+                Pilih kategori program dan isi instruksi tugas. Warna tugas akan otomatis
+                dibedakan sesuai kategorinya.
               </p>
               <form onSubmit={handleCreateProgramTask} className="space-y-3.5">
                 <div>
@@ -1653,6 +1657,7 @@ export default function AdminDashboardPage() {
                   }
                   className="w-full border rounded-lg p-2.5 text-sm"
                 />
+
                 <textarea
                   rows={4}
                   placeholder="Instruksi pengerjaan untuk siswa..."
@@ -1664,81 +1669,14 @@ export default function AdminDashboardPage() {
                   className="w-full border rounded-lg p-2.5 text-sm"
                 />
 
-                <div>
-                  <label className="text-xs font-semibold text-slate-600 block mb-1.5">
-                    Pilih Warna Tema Tugas
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      {
-                        id: "amber",
-                        label: "Oranye",
-                        dot: "bg-amber-500",
-                        activeBtn: "border-amber-500 bg-amber-50 text-amber-800",
-                      },
-                      {
-                        id: "emerald",
-                        label: "Hijau",
-                        dot: "bg-emerald-600",
-                        activeBtn: "border-emerald-600 bg-emerald-50 text-emerald-800",
-                      },
-                      {
-                        id: "purple",
-                        label: "Ungu",
-                        dot: "bg-purple-600",
-                        activeBtn: "border-purple-600 bg-purple-50 text-purple-800",
-                      },
-                      {
-                        id: "blue",
-                        label: "Biru",
-                        dot: "bg-blue-600",
-                        activeBtn: "border-blue-600 bg-blue-50 text-blue-800",
-                      },
-                      {
-                        id: "rose",
-                        label: "Merah",
-                        dot: "bg-rose-600",
-                        activeBtn: "border-rose-600 bg-rose-50 text-rose-800",
-                      },
-                      {
-                        id: "cyan",
-                        label: "Toska",
-                        dot: "bg-cyan-600",
-                        activeBtn: "border-cyan-600 bg-cyan-50 text-cyan-800",
-                      },
-                    ].map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() =>
-                          setProgramTaskForm({ ...programTaskForm, tema_warna: c.id })
-                        }
-                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold transition ${
-                          programTaskForm.tema_warna === c.id
-                            ? c.activeBtn
-                            : "border-slate-200 hover:bg-slate-50 text-slate-700"
-                        }`}
-                      >
-                        <span className={`w-3 h-3 rounded-full shrink-0 ${c.dot}`} />
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 <button
                   type="submit"
                   className={`w-full justify-center text-white px-5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition ${
-                    (
-                      {
-                        amber: "bg-amber-600 hover:bg-amber-700",
-                        emerald: "bg-emerald-600 hover:bg-emerald-700",
-                        purple: "bg-purple-600 hover:bg-purple-700",
-                        blue: "bg-blue-600 hover:bg-blue-700",
-                        rose: "bg-rose-600 hover:bg-rose-700",
-                        cyan: "bg-cyan-600 hover:bg-cyan-700",
-                      } as Record<string, string>
-                    )[programTaskForm.tema_warna] || "bg-amber-600 hover:bg-amber-700"
+                    programTaskForm.sub_program === "Tugas Kokurikuler"
+                      ? "bg-emerald-600 hover:bg-emerald-700"
+                      : programTaskForm.sub_program === "Program Unggulan"
+                      ? "bg-purple-600 hover:bg-purple-700"
+                      : "bg-amber-600 hover:bg-amber-700"
                   }`}
                 >
                   <CheckCircle className="w-4 h-4" /> Terbitkan Tugas Program
@@ -1746,6 +1684,7 @@ export default function AdminDashboardPage() {
               </form>
             </div>
 
+            {/* Kolom Kanan: Daftar Tugas Program (Warna Otomatis per Kategori) */}
             <div className="lg:col-span-2 bg-white p-6 rounded-2xl border space-y-3">
               <h2 className="font-bold text-lg text-slate-900">
                 Daftar Tugas Program Sekolah ({programTasks.length})
@@ -1756,43 +1695,25 @@ export default function AdminDashboardPage() {
                 </div>
               ) : (
                 programTasks.map((task) => {
-                  const cardThemes: Record<
-                    string,
-                    { card: string; badge: string; dot: string }
-                  > = {
-                    amber: {
-                      card: "bg-amber-50/50 border-amber-200",
-                      badge: "bg-amber-100 text-amber-800",
-                      dot: "bg-amber-500",
-                    },
-                    emerald: {
-                      card: "bg-emerald-50/50 border-emerald-200",
-                      badge: "bg-emerald-100 text-emerald-800",
-                      dot: "bg-emerald-600",
-                    },
-                    purple: {
-                      card: "bg-purple-50/50 border-purple-200",
-                      badge: "bg-purple-100 text-purple-800",
-                      dot: "bg-purple-600",
-                    },
-                    blue: {
-                      card: "bg-blue-50/50 border-blue-200",
-                      badge: "bg-blue-100 text-blue-800",
-                      dot: "bg-blue-600",
-                    },
-                    rose: {
-                      card: "bg-rose-50/50 border-rose-200",
-                      badge: "bg-rose-100 text-rose-800",
-                      dot: "bg-rose-600",
-                    },
-                    cyan: {
-                      card: "bg-cyan-50/50 border-cyan-200",
-                      badge: "bg-cyan-100 text-cyan-800",
-                      dot: "bg-cyan-600",
-                    },
-                  };
-
-                  const theme = cardThemes[task.tema_warna] || cardThemes.amber;
+                  const kategori = task.sub_program || "Program Literasi";
+                  const theme =
+                    kategori === "Tugas Kokurikuler"
+                      ? {
+                          card: "bg-emerald-50/50 border-emerald-200",
+                          badge: "bg-emerald-100 text-emerald-800",
+                          dot: "bg-emerald-600",
+                        }
+                      : kategori === "Program Unggulan"
+                      ? {
+                          card: "bg-purple-50/50 border-purple-200",
+                          badge: "bg-purple-100 text-purple-800",
+                          dot: "bg-purple-600",
+                        }
+                      : {
+                          card: "bg-amber-50/50 border-amber-200",
+                          badge: "bg-amber-100 text-amber-800",
+                          dot: "bg-amber-500",
+                        };
 
                   return (
                     <div
@@ -1805,7 +1726,7 @@ export default function AdminDashboardPage() {
                           <span
                             className={`text-[11px] uppercase font-bold px-2.5 py-0.5 rounded-md ${theme.badge}`}
                           >
-                            {task.sub_program || "Program Literasi"}
+                            {kategori}
                           </span>
                         </div>
                         <h3 className="font-bold text-slate-900 mt-1">{task.judul}</h3>
