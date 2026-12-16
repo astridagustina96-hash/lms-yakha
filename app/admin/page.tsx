@@ -20,8 +20,11 @@ import {
   Plus,
   X,
   Check,
+  FileSpreadsheet,
+  Download,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import * as XLSX from "xlsx";
 
 const DEFAULT_ROMBEL_LIST = [
   "VII A",
@@ -50,6 +53,7 @@ export default function AdminDashboardPage() {
   const [rombelList, setRombelList] = useState<string[]>(DEFAULT_ROMBEL_LIST);
   const [newRombelInput, setNewRombelInput] = useState("");
   const [savingRombel, setSavingRombel] = useState(false);
+  const [importingExcel, setImportingExcel] = useState(false);
 
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState<"all" | "guru" | "siswa">("all");
@@ -461,6 +465,122 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // 1. Download Template Excel untuk Impor Massal Siswa
+  const handleDownloadStudentTemplate = () => {
+    const templateRows = [
+      {
+        NIS: "20262001",
+        NAMA_LENGKAP: "Contoh Siswa Pertama",
+        PASSWORD: "123456",
+        ROMBEL: rombelList[0] || "VII A",
+        PRESTASI: "",
+      },
+      {
+        NIS: "20262002",
+        NAMA_LENGKAP: "Contoh Siswa Kedua",
+        PASSWORD: "123456",
+        ROMBEL: rombelList[1] || "VII B",
+        PRESTASI: "Juara 1 Olimpiade",
+      },
+    ];
+
+    const worksheet = XLSX.utils.json_to_sheet(templateRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Data Siswa");
+    XLSX.writeFile(workbook, "Template_Import_Siswa.xlsx");
+  };
+
+  // 2. Proses file Excel (.xlsx / .csv) dan daftarkan seluruh siswa sekaligus
+  const handleImportStudentsExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImportingExcel(true);
+    try {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: "array" });
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(worksheet, { defval: "" });
+
+      if (rows.length === 0) {
+        alert("File Excel kosong atau format tidak terbaca.");
+        setImportingExcel(false);
+        e.target.value = "";
+        return;
+      }
+
+      let successCount = 0;
+      const failedList: string[] = [];
+
+      for (const row of rows) {
+        const nis_nip = String(
+          row.NIS || row.nis || row.nis_nip || row.NIS_NIP || row.ID || ""
+        ).trim();
+        const full_name = String(
+          row.NAMA_LENGKAP || row["NAMA LENGKAP"] || row.NAMA || row.full_name || ""
+        ).trim();
+        const password = String(
+          row.PASSWORD || row.password || row.SANDI || "123456"
+        ).trim();
+        const rombel = String(
+          row.ROMBEL || row.KELAS || row.rombel || row.kelas || ""
+        )
+          .trim()
+          .toUpperCase();
+        const prestasi = String(row.PRESTASI || row.prestasi || "").trim();
+
+        if (!nis_nip || !full_name || !rombel) {
+          failedList.push(`${full_name || nis_nip || "Baris kosong"} (NIS/Nama/Rombel kosong)`);
+          continue;
+        }
+
+        const res = await fetch("/api/admin/create-user", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            role: "siswa",
+            nis_nip,
+            full_name,
+            password: password || "123456",
+            rombel,
+            mata_pelajaran: "",
+            rombel_diampu: "",
+            prestasi,
+          }),
+        });
+
+        if (res.ok) {
+          await supabase
+            .from("profiles")
+            .update({ password: password || "123456", rombel })
+            .eq("nis_nip", nis_nip);
+          successCount++;
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          failedList.push(`${full_name} (${nis_nip}): ${errData.error || "Gagal/Duplikat"}`);
+        }
+      }
+
+      await refreshData();
+
+      if (failedList.length === 0) {
+        alert(`Berhasil! Seluruh ${successCount} akun siswa telah diimpor ke database.`);
+      } else {
+        alert(
+          `Selesai: ${successCount} siswa berhasil diimpor, ${failedList.length} gagal.\n\nDetail gagal:\n${failedList
+            .slice(0, 5)
+            .join("\n")}${failedList.length > 5 ? "\n..." : ""}`
+        );
+      }
+    } catch (err: any) {
+      alert("Gagal membaca file Excel: " + (err?.message || "Format tidak didukung"));
+    } finally {
+      setImportingExcel(false);
+      e.target.value = "";
+    }
+  };
+
   const handleDeleteUser = async (user: any) => {
     if (!confirm(`Hapus akun ${user.full_name} (${user.nis_nip}) secara permanen?`)) return;
 
@@ -601,7 +721,7 @@ export default function AdminDashboardPage() {
 
   const handleDeleteProgramTask = async (id: string | number) => {
     if (!confirm("Hapus tugas program sekolah ini secara permanen?")) return;
-    await supabase.from("assignments").delete().eq("id", id);
+    await supabase.from("assignments").delete().eq("id", String(id));
     await refreshData();
   };
 
@@ -958,6 +1078,7 @@ export default function AdminDashboardPage() {
 
         {activeTab === "users" && (
           <div className="space-y-6">
+            {/* Bar Pengelola Daftar Rombel Sekolah */}
             <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1011,6 +1132,53 @@ export default function AdminDashboardPage() {
                     </button>
                   </span>
                 ))}
+              </div>
+            </div>
+
+            {/* Bar Impor Massal Data Siswa dari Excel */}
+            <div className="bg-emerald-50/70 p-5 rounded-2xl border border-emerald-200 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-emerald-600 text-white shrink-0">
+                  <FileSpreadsheet className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-sm text-emerald-950">
+                    Impor Data Siswa Massal (Excel / CSV)
+                  </h2>
+                  <p className="text-xs text-emerald-800/80">
+                    Masukkan banyak siswa sekaligus menggunakan file Excel dengan kolom:{" "}
+                    <span className="font-mono font-semibold">
+                      NIS, NAMA_LENGKAP, PASSWORD, ROMBEL
+                    </span>
+                    .
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadStudentTemplate}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download Template
+                </button>
+
+                <label
+                  className={`cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition ${
+                    importingExcel ? "opacity-60 pointer-events-none" : ""
+                  }`}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {importingExcel ? "Mengimpor Data..." : "Upload File Excel"}
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    disabled={importingExcel}
+                    className="hidden"
+                    onChange={handleImportStudentsExcel}
+                  />
+                </label>
               </div>
             </div>
 
@@ -1736,7 +1904,7 @@ export default function AdminDashboardPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleDeleteProgramTask(task.id)}
+                        onClick={() => handleDeleteProgramTask(`${task.id}`)}
                         title="Hapus Tugas Program"
                         className="p-2 bg-white/80 text-red-600 border border-red-200 rounded-lg hover:bg-red-50 shrink-0"
                       >
