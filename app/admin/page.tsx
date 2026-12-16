@@ -54,6 +54,7 @@ export default function AdminDashboardPage() {
   const [newRombelInput, setNewRombelInput] = useState("");
   const [savingRombel, setSavingRombel] = useState(false);
   const [importingExcel, setImportingExcel] = useState(false);
+  const [importProgress, setImportProgress] = useState("");
 
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState<"all" | "guru" | "siswa">("all");
@@ -496,6 +497,7 @@ export default function AdminDashboardPage() {
     if (!file) return;
 
     setImportingExcel(true);
+    setImportProgress("Membaca file...");
     try {
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data, { type: "array" });
@@ -505,61 +507,74 @@ export default function AdminDashboardPage() {
 
       if (rows.length === 0) {
         alert("File Excel kosong atau format tidak terbaca.");
-        setImportingExcel(false);
-        e.target.value = "";
         return;
       }
 
+      // Bersihkan dan siapkan data yang valid
+      const validRows = rows.map((row) => ({
+        nis_nip: String(row.NIS || row.nis || row.nis_nip || row.NIS_NIP || row.ID || "").trim(),
+        full_name: String(row.NAMA_LENGKAP || row["NAMA LENGKAP"] || row.NAMA || row.full_name || "").trim(),
+        password: String(row.PASSWORD || row.password || row.SANDI || "123456").trim() || "123456",
+        rombel: String(row.ROMBEL || row.KELAS || row.rombel || row.kelas || "").trim().toUpperCase(),
+        prestasi: String(row.PRESTASI || row.prestasi || "").trim(),
+      }));
+
       let successCount = 0;
+      let doneCount = 0;
       const failedList: string[] = [];
+      const BATCH_SIZE = 5; // Proses 5 siswa sekaligus agar 5x lebih cepat
 
-      for (const row of rows) {
-        const nis_nip = String(
-          row.NIS || row.nis || row.nis_nip || row.NIS_NIP || row.ID || ""
-        ).trim();
-        const full_name = String(
-          row.NAMA_LENGKAP || row["NAMA LENGKAP"] || row.NAMA || row.full_name || ""
-        ).trim();
-        const password = String(
-          row.PASSWORD || row.password || row.SANDI || "123456"
-        ).trim();
-        const rombel = String(
-          row.ROMBEL || row.KELAS || row.rombel || row.kelas || ""
-        )
-          .trim()
-          .toUpperCase();
-        const prestasi = String(row.PRESTASI || row.prestasi || "").trim();
+      for (let i = 0; i < validRows.length; i += BATCH_SIZE) {
+        const batch = validRows.slice(i, i + BATCH_SIZE);
 
-        if (!nis_nip || !full_name || !rombel) {
-          failedList.push(`${full_name || nis_nip || "Baris kosong"} (NIS/Nama/Rombel kosong)`);
-          continue;
-        }
+        await Promise.all(
+          batch.map(async (item) => {
+            if (!item.nis_nip || !item.full_name || !item.rombel) {
+              failedList.push(`${item.full_name || item.nis_nip || "Baris kosong"} (NIS/Nama/Rombel kosong)`);
+              return;
+            }
 
-        const res = await fetch("/api/admin/create-user", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            role: "siswa",
-            nis_nip,
-            full_name,
-            password: password || "123456",
-            rombel,
-            mata_pelajaran: "",
-            rombel_diampu: "",
-            prestasi,
-          }),
-        });
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000); // Timeout 15 detik per akun
 
-        if (res.ok) {
-          await supabase
-            .from("profiles")
-            .update({ password: password || "123456", rombel })
-            .eq("nis_nip", nis_nip);
-          successCount++;
-        } else {
-          const errData = await res.json().catch(() => ({}));
-          failedList.push(`${full_name} (${nis_nip}): ${errData.error || "Gagal/Duplikat"}`);
-        }
+            try {
+              const res = await fetch("/api/admin/create-user", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: controller.signal,
+                body: JSON.stringify({
+                  role: "siswa",
+                  nis_nip: item.nis_nip,
+                  full_name: item.full_name,
+                  password: item.password,
+                  rombel: item.rombel,
+                  mata_pelajaran: "",
+                  rombel_diampu: "",
+                  prestasi: item.prestasi,
+                }),
+              });
+
+              if (res.ok) {
+                await supabase
+                  .from("profiles")
+                  .update({ password: item.password, rombel: item.rombel })
+                  .eq("nis_nip", item.nis_nip);
+                successCount++;
+              } else {
+                const errData = await res.json().catch(() => ({}));
+                failedList.push(`${item.full_name} (${item.nis_nip}): ${errData.error || "Gagal/Duplikat"}`);
+              }
+            } catch (err: any) {
+              failedList.push(
+                `${item.full_name} (${item.nis_nip}): ${err?.name === "AbortError" ? "Timeout" : "Koneksi gagal"}`
+              );
+            } finally {
+              clearTimeout(timeoutId);
+              doneCount++;
+              setImportProgress(`${doneCount}/${validRows.length}`);
+            }
+          })
+        );
       }
 
       await refreshData();
@@ -577,6 +592,7 @@ export default function AdminDashboardPage() {
       alert("Gagal membaca file Excel: " + (err?.message || "Format tidak didukung"));
     } finally {
       setImportingExcel(false);
+      setImportProgress("");
       e.target.value = "";
     }
   };
@@ -1170,7 +1186,7 @@ export default function AdminDashboardPage() {
                   }`}
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  {importingExcel ? "Mengimpor Data..." : "Upload File Excel"}
+                  {importingExcel ? `Mengimpor ${importProgress || "..."}` : "Upload File Excel"}
                   <input
                     type="file"
                     accept=".xlsx,.xls,.csv"
