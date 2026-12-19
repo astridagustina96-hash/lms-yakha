@@ -11,6 +11,8 @@ import {
   Newspaper,
   Sparkles,
   Camera,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -26,6 +28,10 @@ export default function HomePage() {
   const [programs, setPrograms] = useState<any[]>([]);
   const [latestNews, setLatestNews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // State untuk carousel foto beranda otomatis
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     const loadHomeData = async () => {
@@ -60,15 +66,12 @@ export default function HomePage() {
     loadHomeData();
   }, []);
 
-  if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center text-sm text-slate-500">
-        Memuat halaman beranda sekolah...
-      </div>
-    );
-  }
-
-  const galleryItems = [
+  // Gabungkan foto dari Panel Admin + foto referensi sekolah
+  const adminSlides = [
+    {
+      url: settings?.hero_image_url,
+      title: settings?.hero_judul || settings?.nama_sekolah || "Lingkungan Sekolah",
+    },
     {
       url: settings?.promo_image_1,
       title: settings?.promo_judul_1 || "Kegiatan Belajar & Praktikum",
@@ -81,12 +84,56 @@ export default function HomePage() {
       url: settings?.promo_image_3,
       title: settings?.promo_judul_3 || "Prestasi & Lingkungan Sekolah",
     },
-  ].filter((item) => item.url);
+  ].filter((item) => item.url && String(item.url).trim() !== "");
+
+  const referenceSlides = [
+    {
+      url: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80",
+      title: "Lingkungan Belajar yang Nyaman & Kondusif",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1200&q=80",
+      title: "Kegiatan Belajar Mengajar Aktif & Kreatif",
+    },
+    {
+      url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80",
+      title: "Pengembangan Prestasi Akademik & Karakter",
+    },
+  ];
+
+  // Jika Admin sudah upload foto, tetap tampilkan bersama foto referensi agar selalu ramai & bergulir
+  const carouselSlides =
+    adminSlides.length >= 2 ? [...adminSlides, ...referenceSlides] : [...adminSlides, ...referenceSlides];
+
+  // Auto-slide setiap 4.5 detik
+  useEffect(() => {
+    if (loading || carouselSlides.length <= 1 || isPaused) return;
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % carouselSlides.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [loading, carouselSlides.length, isPaused]);
+
+  const handlePrevSlide = () => {
+    setCurrentSlide((prev) => (prev === 0 ? carouselSlides.length - 1 : prev - 1));
+  };
+
+  const handleNextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % carouselSlides.length);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center text-sm text-slate-500">
+        Memuat halaman beranda sekolah...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* 1. HERO FULL-BLEED DENGAN FOTO TRANSPARAN DI BELAKANG TAGLINE */}
-      <section className="relative min-h-[540px] md:min-h-[620px] flex items-center overflow-hidden bg-slate-900">
+      <section className="relative min-h-[500px] md:min-h-[580px] flex items-center overflow-hidden bg-slate-900">
         {settings?.hero_image_url ? (
           <img
             src={settings.hero_image_url}
@@ -150,46 +197,107 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. GALERI FOTO KEGIATAN & PROMOSI SEKOLAH */}
-      {galleryItems.length > 0 && (
-        <section className="max-w-6xl mx-auto px-4 pt-14 space-y-6">
-          <div className="flex flex-wrap justify-between items-end gap-2">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
-                <Camera className="w-4 h-4" /> Dokumentasi & Sorotan
-              </span>
-              <h2 className="text-2xl font-bold text-slate-900 mt-1">
-                Galeri Kegiatan & Fasilitas Sekolah
-              </h2>
-            </div>
-            <Link href="/data-sekolah" className="text-xs font-semibold text-blue-600 hover:underline">
-              Lihat Program & Ekskul →
-            </Link>
+      {/* 3. CAROUSEL GALERI FOTO KEGIATAN & REFERENSI (OTOMATIS BERGULIR & SESUAI FOTO ASLI) */}
+      <section className="max-w-6xl mx-auto px-4 pt-14 space-y-6">
+        <div className="flex flex-wrap justify-between items-end gap-2">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
+              <Camera className="w-4 h-4" /> Dokumentasi & Sorotan
+            </span>
+            <h2 className="text-2xl font-bold text-slate-900 mt-1">
+              Galeri Kegiatan & Fasilitas Sekolah
+            </h2>
           </div>
+          <Link href="/data-sekolah" className="text-xs font-semibold text-blue-600 hover:underline">
+            Lihat Program & Ekskul →
+          </Link>
+        </div>
 
-          <div className="grid md:grid-cols-3 gap-5">
-            {galleryItems.map((item, idx) => (
+        <div
+          className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-md group"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+        >
+          {/* Wrapper geser horizontal */}
+          <div
+            className="flex transition-transform duration-700 ease-in-out"
+            style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+          >
+            {carouselSlides.map((slide, idx) => (
               <div
                 key={idx}
-                className="group relative h-64 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900"
+                className="w-full shrink-0 flex items-center justify-center relative bg-slate-950 min-h-[280px] sm:min-h-[380px] md:min-h-[460px]"
               >
+                {/* Latar blur halus agar foto dengan rasio berbeda tetap estetik */}
                 <img
-                  src={item.url}
-                  alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                  src={slide.url}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-35 scale-110 pointer-events-none"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent" />
-                <div className="absolute bottom-0 inset-x-0 p-5">
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white mb-1.5">
-                    Sorotan Sekolah
-                  </span>
-                  <h3 className="text-white font-bold text-base leading-snug">{item.title}</h3>
-                </div>
+
+                {/* Foto asli tampil utuh tanpa terpotong */}
+                <img
+                  src={slide.url}
+                  alt={slide.title || `Foto Sekolah ${idx + 1}`}
+                  className="relative z-10 w-full max-h-[520px] object-contain mx-auto"
+                />
+
+                {/* Judul / Keterangan foto */}
+                {slide.title && (
+                  <div className="absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-6 pt-12 pb-9 text-white">
+                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white mb-1.5">
+                      Foto {idx + 1} / {carouselSlides.length}
+                    </span>
+                    <h3 className="text-base md:text-lg font-bold drop-shadow">
+                      {slide.title}
+                    </h3>
+                  </div>
+                )}
               </div>
             ))}
           </div>
-        </section>
-      )}
+
+          {/* Tombol Navigasi Kiri & Kanan */}
+          {carouselSlides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrevSlide}
+                aria-label="Foto sebelumnya"
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg opacity-80 group-hover:opacity-100 transition"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNextSlide}
+                aria-label="Foto berikutnya"
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg opacity-80 group-hover:opacity-100 transition"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+
+              {/* Indikator Titik (Dots) */}
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5">
+                {carouselSlides.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setCurrentSlide(idx)}
+                    aria-label={`Lihat foto ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all ${
+                      idx === currentSlide
+                        ? "w-6 bg-white"
+                        : "w-2 bg-white/50 hover:bg-white/80"
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
 
       {/* 4. SAMBUTAN KEPALA SEKOLAH + VISI & MISI */}
       {(settings?.sambutan_kepsek || settings?.visi) && (
@@ -280,11 +388,13 @@ export default function HomePage() {
                 className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col"
               >
                 {news.gambar_url && (
-                  <img
-                    src={news.gambar_url}
-                    alt={news.judul}
-                    className="w-full h-40 object-cover"
-                  />
+                  <div className="w-full h-48 bg-slate-100 flex items-center justify-center p-1">
+                    <img
+                      src={news.gambar_url}
+                      alt={news.judul}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
                 )}
                 <div className="p-5 space-y-2 flex-1">
                   <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700">
