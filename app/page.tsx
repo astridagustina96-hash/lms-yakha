@@ -13,6 +13,7 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  Trophy,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -26,6 +27,7 @@ export default function HomePage() {
   });
   const [stats, setStats] = useState({ guru: 0, siswa: 0, ekskul: 0 });
   const [programs, setPrograms] = useState<any[]>([]);
+  const [ekskulList, setEkskulList] = useState<any[]>([]);
   const [latestNews, setLatestNews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -49,12 +51,14 @@ export default function HomePage() {
         }
 
         const allItems = schoolRes.data || [];
+        const allEkskul = allItems.filter((i: any) => i.kategori === "ekstrakurikuler");
         setStats({
           guru: guruRes.count || 0,
           siswa: siswaRes.count || 0,
-          ekskul: allItems.filter((i: any) => i.kategori === "ekstrakurikuler").length,
+          ekskul: allEkskul.length,
         });
         setPrograms(allItems.filter((i: any) => i.kategori === "program").slice(0, 3));
+        setEkskulList(allEkskul);
         setLatestNews(newsRes.data || []);
       } catch (err) {
         console.error("Gagal memuat sebagian data beranda:", err);
@@ -101,7 +105,6 @@ export default function HomePage() {
     },
   ];
 
-  // Jika Admin sudah upload foto, tetap tampilkan bersama foto referensi agar selalu ramai & bergulir
   const carouselSlides =
     adminSlides.length >= 2 ? [...adminSlides, ...referenceSlides] : [...adminSlides, ...referenceSlides];
 
@@ -218,7 +221,6 @@ export default function HomePage() {
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          {/* Wrapper geser horizontal */}
           <div
             className="flex transition-transform duration-700 ease-in-out"
             style={{ transform: `translateX(-${currentSlide * 100}%)` }}
@@ -228,7 +230,6 @@ export default function HomePage() {
                 key={idx}
                 className="w-full shrink-0 flex items-center justify-center relative bg-slate-950 min-h-[280px] sm:min-h-[380px] md:min-h-[460px]"
               >
-                {/* Latar blur halus agar foto dengan rasio berbeda tetap estetik */}
                 <img
                   src={slide.url}
                   alt=""
@@ -236,14 +237,12 @@ export default function HomePage() {
                   className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-35 scale-110 pointer-events-none"
                 />
 
-                {/* Foto asli tampil utuh tanpa terpotong */}
                 <img
                   src={slide.url}
                   alt={slide.title || `Foto Sekolah ${idx + 1}`}
                   className="relative z-10 w-full max-h-[520px] object-contain mx-auto"
                 />
 
-                {/* Judul / Keterangan foto */}
                 {slide.title && (
                   <div className="absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-6 pt-12 pb-9 text-white">
                     <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white mb-1.5">
@@ -258,7 +257,6 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Tombol Navigasi Kiri & Kanan */}
           {carouselSlides.length > 1 && (
             <>
               <button
@@ -278,7 +276,6 @@ export default function HomePage() {
                 <ChevronRight className="w-5 h-5" />
               </button>
 
-              {/* Indikator Titik (Dots) */}
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5">
                 {carouselSlides.map((_, idx) => (
                   <button
@@ -369,7 +366,54 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 6. INFORMASI & BERITA TERBARU */}
+      {/* 6. EKSTRAKURIKULER SEKOLAH */}
+      {ekskulList.length > 0 && (
+        <section className="max-w-6xl mx-auto px-4 pb-14 space-y-5">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-purple-600" /> Ekstrakurikuler Sekolah
+              </h2>
+              <p className="text-xs text-slate-500">
+                Wadah pengembangan minat, bakat, dan prestasi siswa di luar jam pelajaran
+              </p>
+            </div>
+            <Link href="/data-sekolah" className="text-xs font-semibold text-purple-600 hover:underline">
+              Lihat Semua →
+            </Link>
+          </div>
+
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {ekskulList.map((ekskul) => (
+              <div
+                key={ekskul.id}
+                className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition"
+              >
+                {ekskul.gambar_url && (
+                  <div className="w-full h-48 bg-slate-100 flex items-center justify-center p-1">
+                    <img
+                      src={ekskul.gambar_url}
+                      alt={ekskul.judul}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                )}
+                <div className="p-5 space-y-2 flex-1">
+                  <span className="inline-block text-[11px] font-bold uppercase px-2.5 py-0.5 rounded bg-purple-50 text-purple-700">
+                    Ekstrakurikuler
+                  </span>
+                  <h3 className="font-bold text-slate-900 text-base">{ekskul.judul}</h3>
+                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                    {ekskul.deskripsi}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 7. INFORMASI & BERITA TERBARU */}
       {latestNews.length > 0 && (
         <section className="max-w-6xl mx-auto px-4 pb-14 space-y-5">
           <div className="flex justify-between items-center">
@@ -409,7 +453,7 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 7. FOOTER & KONTAK RESMI SEKOLAH */}
+      {/* 8. FOOTER & KONTAK RESMI SEKOLAH */}
       <footer className="bg-slate-900 text-slate-300 py-12 px-4">
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-start gap-8">
           <div className="space-y-2.5 max-w-md">
