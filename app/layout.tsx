@@ -1,6 +1,13 @@
+import { Lora } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import { supabase } from "@/lib/supabase";
+
+const lora = Lora({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-lora",
+});
 
 export async function generateMetadata() {
   const { data } = await supabase
@@ -34,11 +41,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className="light">
-      <body className="bg-slate-50 text-slate-900 antialiased">
+    <html lang="id" className={`light ${lora.variable}`}>
+      <body className={`${lora.className} bg-slate-50 text-slate-900 antialiased`}>
         <Navbar />
         <main className="text-slate-900">{children}</main>
       </body>
     </html>
   );
+}
+```[cite: 5]
+
+Jangan lupa tambahkan aturan berikut di **`app/globals.css`** agar CSS global juga menggunakan Lora:
+
+```css
+body {
+  font-family: var(--font-lora), "Lora", Georgia, serif;
 }
