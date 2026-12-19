@@ -106,7 +106,9 @@ export default function HomePage() {
   ];
 
   const carouselSlides =
-    adminSlides.length >= 2 ? [...adminSlides, ...referenceSlides] : [...adminSlides, ...referenceSlides];
+    adminSlides.length >= 2
+      ? [...adminSlides, ...referenceSlides]
+      : [...adminSlides, ...referenceSlides];
 
   // Auto-slide setiap 4.5 detik
   useEffect(() => {
@@ -134,7 +136,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-100 text-slate-900">
       {/* 1. HERO FULL-BLEED DENGAN FOTO TRANSPARAN DI BELAKANG TAGLINE */}
       <section className="relative min-h-[500px] md:min-h-[580px] flex items-center overflow-hidden bg-slate-900">
         {settings?.hero_image_url ? (
@@ -150,17 +152,19 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/65 to-slate-900/35" />
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 py-16 md:py-24 w-full">
-          <div className="max-w-2xl space-y-6">
+          <div className="max-w-2xl space-y-5">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs font-semibold shadow-sm">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               <span>{settings?.tagline || "Portal Resmi & LMS Terpadu"}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white leading-tight drop-shadow-sm">
-              {settings?.hero_judul || settings?.nama_sekolah}
-            </h1>
+            <div className="inline-block bg-white/10 backdrop-blur-md border border-white/20 px-5 py-3.5 rounded-2xl shadow-lg">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white leading-tight drop-shadow-sm">
+                {settings?.hero_judul || settings?.nama_sekolah}
+              </h1>
+            </div>
 
-            <p className="text-slate-200 text-sm md:text-base leading-relaxed bg-black/20 backdrop-blur-sm p-4 rounded-2xl border border-white/10">
+            <p className="text-slate-100 text-sm md:text-base leading-relaxed bg-black/25 backdrop-blur-md p-4 rounded-2xl border border-white/15 shadow-sm">
               {settings?.hero_subjudul}
             </p>
 
@@ -184,12 +188,12 @@ export default function HomePage() {
 
       {/* 2. STATISTIK WARGA SEKOLAH OTOMATIS */}
       <section className="max-w-6xl mx-auto px-4 -mt-10 relative z-20">
-        <div className="grid grid-cols-3 gap-4 bg-white/95 backdrop-blur-md p-6 md:p-7 rounded-2xl border border-slate-200/80 shadow-lg shadow-slate-200/50 text-center">
+        <div className="grid grid-cols-3 gap-4 bg-white/85 backdrop-blur-md p-6 md:p-7 rounded-2xl border border-white/70 shadow-lg shadow-slate-200/60 text-center">
           <div>
             <p className="text-2xl md:text-4xl font-extrabold text-blue-600">{stats.guru}</p>
             <p className="text-xs md:text-sm font-semibold text-slate-600 mt-1">Tenaga Pendidik</p>
           </div>
-          <div className="border-x border-slate-200">
+          <div className="border-x border-slate-200/80">
             <p className="text-2xl md:text-4xl font-extrabold text-emerald-600">{stats.siswa}</p>
             <p className="text-xs md:text-sm font-semibold text-slate-600 mt-1">Siswa Aktif</p>
           </div>
@@ -201,17 +205,20 @@ export default function HomePage() {
       </section>
 
       {/* 3. CAROUSEL GALERI FOTO KEGIATAN & REFERENSI (OTOMATIS BERGULIR & SESUAI FOTO ASLI) */}
-      <section className="max-w-6xl mx-auto px-4 pt-14 space-y-6">
-        <div className="flex flex-wrap justify-between items-end gap-2">
+      <section className="max-w-6xl mx-auto px-4 pt-14 space-y-5">
+        <div className="bg-white/70 backdrop-blur-md border border-blue-200/60 rounded-2xl p-4 md:p-5 shadow-sm flex flex-wrap justify-between items-center gap-3">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
-              <Camera className="w-4 h-4" /> Dokumentasi & Sorotan
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-100/70 backdrop-blur-sm border border-blue-200/70 px-3 py-1 rounded-full">
+              <Camera className="w-3.5 h-3.5" /> Dokumentasi & Sorotan
             </span>
-            <h2 className="text-2xl font-bold text-slate-900 mt-1">
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 mt-2">
               Galeri Kegiatan & Fasilitas Sekolah
             </h2>
           </div>
-          <Link href="/data-sekolah" className="text-xs font-semibold text-blue-600 hover:underline">
+          <Link
+            href="/data-sekolah"
+            className="text-xs font-semibold text-blue-700 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/60 px-4 py-2 rounded-xl transition"
+          >
             Lihat Program & Ekskul →
           </Link>
         </div>
@@ -245,12 +252,14 @@ export default function HomePage() {
 
                 {slide.title && (
                   <div className="absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-6 pt-12 pb-9 text-white">
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white mb-1.5">
-                      Foto {idx + 1} / {carouselSlides.length}
-                    </span>
-                    <h3 className="text-base md:text-lg font-bold drop-shadow">
-                      {slide.title}
-                    </h3>
+                    <div className="inline-block bg-white/15 backdrop-blur-md border border-white/25 px-4 py-2 rounded-xl">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-200 mb-0.5">
+                        Foto {idx + 1} / {carouselSlides.length}
+                      </span>
+                      <h3 className="text-base md:text-lg font-bold drop-shadow">
+                        {slide.title}
+                      </h3>
+                    </div>
                   </div>
                 )}
               </div>
@@ -299,31 +308,35 @@ export default function HomePage() {
       {/* 4. SAMBUTAN KEPALA SEKOLAH + VISI & MISI */}
       {(settings?.sambutan_kepsek || settings?.visi) && (
         <section className="max-w-6xl mx-auto px-4 py-14 grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 space-y-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-              Sambutan Pimpinan
-            </span>
-            <h2 className="text-xl font-bold text-slate-900">
-              {settings?.nama_kepsek || "Kepala Sekolah"}
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+          <div className="bg-white/75 backdrop-blur-md p-6 md:p-8 rounded-2xl border border-blue-200/60 shadow-sm space-y-4">
+            <div className="bg-blue-50/70 backdrop-blur-sm border border-blue-200/60 p-4 rounded-xl space-y-1.5">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-white/70 px-2.5 py-0.5 rounded-full">
+                Sambutan Pimpinan
+              </span>
+              <h2 className="text-xl font-bold text-slate-900">
+                {settings?.nama_kepsek || "Kepala Sekolah"}
+              </h2>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
               {settings?.sambutan_kepsek}
             </p>
           </div>
 
-          <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 space-y-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-              Arah & Tujuan
-            </span>
-            <h2 className="text-xl font-bold text-slate-900">Visi & Misi Sekolah</h2>
+          <div className="bg-white/75 backdrop-blur-md p-6 md:p-8 rounded-2xl border border-emerald-200/60 shadow-sm space-y-4">
+            <div className="bg-emerald-50/70 backdrop-blur-sm border border-emerald-200/60 p-4 rounded-xl space-y-1.5">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-white/70 px-2.5 py-0.5 rounded-full">
+                Arah & Tujuan
+              </span>
+              <h2 className="text-xl font-bold text-slate-900">Visi & Misi Sekolah</h2>
+            </div>
             <div className="space-y-3 text-sm">
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <strong className="text-slate-900 block mb-1">Visi:</strong>
-                <p className="text-slate-600">{settings?.visi}</p>
+              <div className="bg-emerald-50/50 backdrop-blur-sm p-4 rounded-xl border border-emerald-100">
+                <strong className="text-emerald-900 block mb-1">Visi:</strong>
+                <p className="text-slate-700">{settings?.visi}</p>
               </div>
-              <div>
+              <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/60">
                 <strong className="text-slate-900 block mb-1">Misi:</strong>
-                <p className="text-slate-600 whitespace-pre-line leading-relaxed">
+                <p className="text-slate-700 whitespace-pre-line leading-relaxed">
                   {settings?.misi}
                 </p>
               </div>
@@ -335,16 +348,19 @@ export default function HomePage() {
       {/* 5. PROGRAM UNGGULAN SEKOLAH */}
       {programs.length > 0 && (
         <section className="max-w-6xl mx-auto px-4 pb-14 space-y-5">
-          <div className="flex justify-between items-center">
+          <div className="bg-white/70 backdrop-blur-md border border-blue-200/60 rounded-2xl p-4 md:p-5 shadow-sm flex flex-wrap justify-between items-center gap-3">
             <div>
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <Award className="w-5 h-5 text-blue-600" /> Program Unggulan Sekolah
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600 mt-1 bg-blue-50/70 inline-block px-2.5 py-1 rounded-lg border border-blue-100">
                 Inovasi akademik dan pengembangan karakter siswa
               </p>
             </div>
-            <Link href="/data-sekolah" className="text-xs font-semibold text-blue-600 hover:underline">
+            <Link
+              href="/data-sekolah"
+              className="text-xs font-semibold text-blue-700 bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/60 px-4 py-2 rounded-xl transition"
+            >
               Lihat Semua →
             </Link>
           </div>
@@ -353,10 +369,12 @@ export default function HomePage() {
             {programs.map((prog) => (
               <div
                 key={prog.id}
-                className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2"
+                className="bg-white/80 backdrop-blur-md p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-2 hover:shadow-md transition"
               >
                 <CheckCircle2 className="w-6 h-6 text-blue-600" />
-                <h3 className="font-bold text-slate-900">{prog.judul}</h3>
+                <h3 className="font-bold text-slate-900 bg-blue-50/60 px-3 py-1.5 rounded-xl border border-blue-100/80">
+                  {prog.judul}
+                </h3>
                 <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
                   {prog.deskripsi}
                 </p>
@@ -369,16 +387,19 @@ export default function HomePage() {
       {/* 6. EKSTRAKURIKULER SEKOLAH */}
       {ekskulList.length > 0 && (
         <section className="max-w-6xl mx-auto px-4 pb-14 space-y-5">
-          <div className="flex justify-between items-center">
+          <div className="bg-white/70 backdrop-blur-md border border-purple-200/60 rounded-2xl p-4 md:p-5 shadow-sm flex flex-wrap justify-between items-center gap-3">
             <div>
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-purple-600" /> Ekstrakurikuler Sekolah
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600 mt-1 bg-purple-50/70 inline-block px-2.5 py-1 rounded-lg border border-purple-100">
                 Wadah pengembangan minat, bakat, dan prestasi siswa di luar jam pelajaran
               </p>
             </div>
-            <Link href="/data-sekolah" className="text-xs font-semibold text-purple-600 hover:underline">
+            <Link
+              href="/data-sekolah"
+              className="text-xs font-semibold text-purple-700 bg-purple-50/80 hover:bg-purple-100/80 border border-purple-200/60 px-4 py-2 rounded-xl transition"
+            >
               Lihat Semua →
             </Link>
           </div>
@@ -387,10 +408,10 @@ export default function HomePage() {
             {ekskulList.map((ekskul) => (
               <div
                 key={ekskul.id}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition"
+                className="bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col hover:shadow-md transition"
               >
                 {ekskul.gambar_url && (
-                  <div className="w-full h-48 bg-slate-100 flex items-center justify-center p-1">
+                  <div className="w-full h-48 bg-slate-100/80 flex items-center justify-center p-1">
                     <img
                       src={ekskul.gambar_url}
                       alt={ekskul.judul}
@@ -399,10 +420,12 @@ export default function HomePage() {
                   </div>
                 )}
                 <div className="p-5 space-y-2 flex-1">
-                  <span className="inline-block text-[11px] font-bold uppercase px-2.5 py-0.5 rounded bg-purple-50 text-purple-700">
+                  <span className="inline-block text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-purple-100/70 text-purple-700 border border-purple-200/60">
                     Ekstrakurikuler
                   </span>
-                  <h3 className="font-bold text-slate-900 text-base">{ekskul.judul}</h3>
+                  <h3 className="font-bold text-slate-900 text-base bg-purple-50/60 px-3 py-1.5 rounded-xl border border-purple-100/80">
+                    {ekskul.judul}
+                  </h3>
                   <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
                     {ekskul.deskripsi}
                   </p>
@@ -416,11 +439,14 @@ export default function HomePage() {
       {/* 7. INFORMASI & BERITA TERBARU */}
       {latestNews.length > 0 && (
         <section className="max-w-6xl mx-auto px-4 pb-14 space-y-5">
-          <div className="flex justify-between items-center">
+          <div className="bg-white/70 backdrop-blur-md border border-amber-200/60 rounded-2xl p-4 md:p-5 shadow-sm flex flex-wrap justify-between items-center gap-3">
             <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
               <Newspaper className="w-5 h-5 text-amber-600" /> Informasi & Pengumuman Terbaru
             </h2>
-            <Link href="/informasi" className="text-xs font-semibold text-blue-600 hover:underline">
+            <Link
+              href="/informasi"
+              className="text-xs font-semibold text-amber-800 bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/60 px-4 py-2 rounded-xl transition"
+            >
               Semua Informasi →
             </Link>
           </div>
@@ -429,10 +455,10 @@ export default function HomePage() {
             {latestNews.map((news) => (
               <div
                 key={news.id}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col"
+                className="bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col hover:shadow-md transition"
               >
                 {news.gambar_url && (
-                  <div className="w-full h-48 bg-slate-100 flex items-center justify-center p-1">
+                  <div className="w-full h-48 bg-slate-100/80 flex items-center justify-center p-1">
                     <img
                       src={news.gambar_url}
                       alt={news.judul}
@@ -441,10 +467,12 @@ export default function HomePage() {
                   </div>
                 )}
                 <div className="p-5 space-y-2 flex-1">
-                  <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700">
+                  <span className="inline-block text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-100/70 text-amber-800 border border-amber-200/60">
                     {news.kategori || "Pengumuman"}
                   </span>
-                  <h3 className="font-bold text-slate-900 text-sm">{news.judul}</h3>
+                  <h3 className="font-bold text-slate-900 text-sm bg-amber-50/60 px-3 py-1.5 rounded-xl border border-amber-100/80">
+                    {news.judul}
+                  </h3>
                   <p className="text-xs text-slate-600 line-clamp-3">{news.konten}</p>
                 </div>
               </div>
