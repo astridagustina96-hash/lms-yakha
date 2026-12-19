@@ -38,6 +38,72 @@ const DEFAULT_ROMBEL_LIST = [
   "IX C",
 ];
 
+// Helper otomatis memangkas foto ke rasio 4:6 (Portrait: 800x1200 px) sebelum upload
+const cropImageTo4x6 = (file: File): Promise<File> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+
+      const targetRatio = 4 / 6; // Ubah ke 6 / 4 jika ingin Landscape
+      const sourceWidth = img.width;
+      const sourceHeight = img.height;
+      const sourceRatio = sourceWidth / sourceHeight;
+
+      let sx = 0;
+      let sy = 0;
+      let sWidth = sourceWidth;
+      let sHeight = sourceHeight;
+
+      if (sourceRatio > targetRatio) {
+        sWidth = sourceHeight * targetRatio;
+        sx = (sourceWidth - sWidth) / 2;
+      } else {
+        sHeight = sourceWidth / targetRatio;
+        sy = (sourceHeight - sHeight) / 2;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 1200; // Rasio tepat 4:6
+      const ctx = canvas.getContext("2d");
+
+      if (!ctx) {
+        reject(new Error("Canvas tidak didukung browser."));
+        return;
+      }
+
+      ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error("Gagal memproses gambar."));
+            return;
+          }
+          const croppedFile = new File(
+            [blob],
+            file.name.replace(/\.[^/.]+$/, "") + "_4x6.jpg",
+            { type: "image/jpeg" }
+          );
+          resolve(croppedFile);
+        },
+        "image/jpeg",
+        0.9
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Gagal membaca file gambar."));
+    };
+
+    img.src = objectUrl;
+  });
+};
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<
@@ -254,55 +320,64 @@ export default function AdminDashboardPage() {
     e: React.ChangeEvent<HTMLInputElement>,
     field: "logo_url" | "hero_image_url" | "promo_image_1" | "promo_image_2" | "promo_image_3"
   ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setUploadingAsset(true);
-    const ext = file.name.split(".").pop();
-    const fileName = `${field}_${Date.now()}.${ext}`;
+    try {
+      // Pangkas 4:6 otomatis kecuali logo sekolah
+      const file = field === "logo_url" ? rawFile : await cropImageTo4x6(rawFile);
+      const fileName = `${field}_${Date.now()}.jpg`;
 
-    const { error: uploadError } = await supabase.storage
-      .from("school-assets")
-      .upload(fileName, file, { upsert: true });
+      const { error: uploadError } = await supabase.storage
+        .from("school-assets")
+        .upload(fileName, file, { upsert: true });
 
-    if (uploadError) {
-      alert("Gagal mengunggah gambar: " + uploadError.message);
+      if (uploadError) {
+        alert("Gagal mengunggah gambar: " + uploadError.message);
+        return;
+      }
+
+      const { data: publicData } = supabase.storage
+        .from("school-assets")
+        .getPublicUrl(fileName);
+
+      setHomeForm((prev) => ({ ...prev, [field]: publicData.publicUrl }));
+    } catch (err: any) {
+      alert("Gagal memproses gambar: " + err.message);
+    } finally {
       setUploadingAsset(false);
-      return;
     }
-
-    const { data: publicData } = supabase.storage
-      .from("school-assets")
-      .getPublicUrl(fileName);
-
-    setHomeForm((prev) => ({ ...prev, [field]: publicData.publicUrl }));
-    setUploadingAsset(false);
   };
 
   const handleUploadSchoolDataImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setUploadingAsset(true);
-    const ext = file.name.split(".").pop();
-    const fileName = `schooldata_${Date.now()}.${ext}`;
+    try {
+      const file = await cropImageTo4x6(rawFile);
+      const fileName = `schooldata_${Date.now()}.jpg`;
 
-    const { error: uploadError } = await supabase.storage
-      .from("school-assets")
-      .upload(fileName, file, { upsert: true });
+      const { error: uploadError } = await supabase.storage
+        .from("school-assets")
+        .upload(fileName, file, { upsert: true });
 
-    if (uploadError) {
-      alert("Gagal mengunggah foto dokumentasi: " + uploadError.message);
+      if (uploadError) {
+        alert("Gagal mengunggah foto dokumentasi: " + uploadError.message);
+        return;
+      }
+
+      const { data: publicData } = supabase.storage
+        .from("school-assets")
+        .getPublicUrl(fileName);
+
+      setSchoolForm((prev) => ({ ...prev, gambar_url: publicData.publicUrl }));
+    } catch (err: any) {
+      alert("Gagal memproses gambar: " + err.message);
+    } finally {
       setUploadingAsset(false);
-      return;
     }
-
-    const { data: publicData } = supabase.storage
-      .from("school-assets")
-      .getPublicUrl(fileName);
-
-    setSchoolForm((prev) => ({ ...prev, gambar_url: publicData.publicUrl }));
-    setUploadingAsset(false);
   };
 
   const handleUploadMadingPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -312,26 +387,30 @@ export default function AdminDashboardPage() {
     setUploadingAsset(true);
     const uploadedUrls: string[] = [];
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const ext = file.name.split(".").pop();
-      const fileName = `mading_${Date.now()}_${i}.${ext}`;
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = await cropImageTo4x6(files[i]);
+        const fileName = `mading_${Date.now()}_${i}.jpg`;
 
-      const { error } = await supabase.storage
-        .from("school-assets")
-        .upload(fileName, file, { upsert: true });
+        const { error } = await supabase.storage
+          .from("school-assets")
+          .upload(fileName, file, { upsert: true });
 
-      if (!error) {
-        const { data: pub } = supabase.storage.from("school-assets").getPublicUrl(fileName);
-        uploadedUrls.push(pub.publicUrl);
+        if (!error) {
+          const { data: pub } = supabase.storage.from("school-assets").getPublicUrl(fileName);
+          uploadedUrls.push(pub.publicUrl);
+        }
       }
-    }
 
-    setInfoForm((prev) => ({
-      ...prev,
-      galeri_foto: [...prev.galeri_foto, ...uploadedUrls],
-    }));
-    setUploadingAsset(false);
+      setInfoForm((prev) => ({
+        ...prev,
+        galeri_foto: [...prev.galeri_foto, ...uploadedUrls],
+      }));
+    } catch (err: any) {
+      alert("Gagal memproses foto mading: " + err.message);
+    } finally {
+      setUploadingAsset(false);
+    }
   };
 
   const handleSaveInformasi = async (e: React.FormEvent) => {
@@ -491,7 +570,7 @@ export default function AdminDashboardPage() {
     XLSX.writeFile(workbook, "Template_Import_Siswa.xlsx");
   };
 
-  // 2. Proses file Excel (.xlsx / .csv) dan daftarkan seluruh siswa sekaligus
+  // 2. Proses file Excel (.xlsx / .csv) secara Batch (5 sekaligus) + progres
   const handleImportStudentsExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -510,19 +589,22 @@ export default function AdminDashboardPage() {
         return;
       }
 
-      // Bersihkan dan siapkan data yang valid
       const validRows = rows.map((row) => ({
         nis_nip: String(row.NIS || row.nis || row.nis_nip || row.NIS_NIP || row.ID || "").trim(),
-        full_name: String(row.NAMA_LENGKAP || row["NAMA LENGKAP"] || row.NAMA || row.full_name || "").trim(),
+        full_name: String(
+          row.NAMA_LENGKAP || row["NAMA LENGKAP"] || row.NAMA || row.full_name || ""
+        ).trim(),
         password: String(row.PASSWORD || row.password || row.SANDI || "123456").trim() || "123456",
-        rombel: String(row.ROMBEL || row.KELAS || row.rombel || row.kelas || "").trim().toUpperCase(),
+        rombel: String(row.ROMBEL || row.KELAS || row.rombel || row.kelas || "")
+          .trim()
+          .toUpperCase(),
         prestasi: String(row.PRESTASI || row.prestasi || "").trim(),
       }));
 
       let successCount = 0;
       let doneCount = 0;
       const failedList: string[] = [];
-      const BATCH_SIZE = 5; // Proses 5 siswa sekaligus agar 5x lebih cepat
+      const BATCH_SIZE = 5;
 
       for (let i = 0; i < validRows.length; i += BATCH_SIZE) {
         const batch = validRows.slice(i, i + BATCH_SIZE);
@@ -530,12 +612,16 @@ export default function AdminDashboardPage() {
         await Promise.all(
           batch.map(async (item) => {
             if (!item.nis_nip || !item.full_name || !item.rombel) {
-              failedList.push(`${item.full_name || item.nis_nip || "Baris kosong"} (NIS/Nama/Rombel kosong)`);
+              failedList.push(
+                `${item.full_name || item.nis_nip || "Baris kosong"} (NIS/Nama/Rombel kosong)`
+              );
+              doneCount++;
+              setImportProgress(`${doneCount}/${validRows.length}`);
               return;
             }
 
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000); // Timeout 15 detik per akun
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
 
             try {
               const res = await fetch("/api/admin/create-user", {
@@ -562,11 +648,15 @@ export default function AdminDashboardPage() {
                 successCount++;
               } else {
                 const errData = await res.json().catch(() => ({}));
-                failedList.push(`${item.full_name} (${item.nis_nip}): ${errData.error || "Gagal/Duplikat"}`);
+                failedList.push(
+                  `${item.full_name} (${item.nis_nip}): ${errData.error || "Gagal/Duplikat"}`
+                );
               }
             } catch (err: any) {
               failedList.push(
-                `${item.full_name} (${item.nis_nip}): ${err?.name === "AbortError" ? "Timeout" : "Koneksi gagal"}`
+                `${item.full_name} (${item.nis_nip}): ${
+                  err?.name === "AbortError" ? "Timeout" : "Koneksi gagal"
+                }`
               );
             } finally {
               clearTimeout(timeoutId);
@@ -737,7 +827,7 @@ export default function AdminDashboardPage() {
 
   const handleDeleteProgramTask = async (id: string | number) => {
     if (!confirm("Hapus tugas program sekolah ini secara permanen?")) return;
-    await supabase.from("assignments").delete().eq("id", String(id));
+    await supabase.from("assignments").delete().eq("id", id);
     await refreshData();
   };
 
@@ -933,14 +1023,14 @@ export default function AdminDashboardPage() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-600 block mb-1">
-                    Foto Gedung / Kegiatan Utama Sekolah
+                    Foto Gedung / Kegiatan Utama Sekolah (Otomatis 4:6)
                   </label>
                   <div className="flex items-center gap-3">
                     {homeForm.hero_image_url && (
                       <img
                         src={homeForm.hero_image_url}
                         alt="Preview Hero"
-                        className="w-20 h-12 rounded-lg border object-cover"
+                        className="w-16 h-24 rounded-lg border object-cover"
                       />
                     )}
                     <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border bg-slate-50 hover:bg-slate-100 text-xs font-semibold">
@@ -1042,7 +1132,7 @@ export default function AdminDashboardPage() {
 
             <div className="pt-4 border-t space-y-3">
               <h3 className="font-bold text-sm text-slate-800">
-                6. Galeri Foto Kegiatan & Promosi Beranda (Maks. 3 Foto)
+                6. Galeri Foto Kegiatan & Promosi Beranda (Otomatis 4:6, Maks. 3 Foto)
               </h3>
               <div className="grid md:grid-cols-3 gap-4">
                 {[1, 2, 3].map((num) => {
@@ -1063,7 +1153,7 @@ export default function AdminDashboardPage() {
                         <img
                           src={homeForm[imgKey]}
                           alt={`Promo ${num}`}
-                          className="w-full h-28 object-cover rounded-lg border"
+                          className="w-full h-40 object-contain bg-white rounded-lg border"
                         />
                       )}
                       <input
@@ -1570,13 +1660,13 @@ export default function AdminDashboardPage() {
 
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-slate-600 block">
-                  Foto Dokumentasi (Opsional)
+                  Foto Dokumentasi (Otomatis 4:6, Opsional)
                 </label>
                 {schoolForm.gambar_url && (
                   <img
                     src={schoolForm.gambar_url}
                     alt="Preview Dokumentasi"
-                    className="w-full h-36 object-cover rounded-xl border"
+                    className="w-full h-44 object-contain bg-slate-50 rounded-xl border"
                   />
                 )}
                 <label className="cursor-pointer w-full justify-center inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border bg-slate-50 hover:bg-slate-100 text-xs font-semibold">
@@ -1633,7 +1723,7 @@ export default function AdminDashboardPage() {
                       <img
                         src={item.gambar_url}
                         alt={item.judul}
-                        className="w-20 h-20 rounded-lg object-cover border shrink-0"
+                        className="w-20 h-28 rounded-lg object-contain bg-slate-50 border shrink-0"
                       />
                     )}
                     <div>
@@ -1720,8 +1810,8 @@ export default function AdminDashboardPage() {
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-slate-600 block">
                   {infoForm.kategori === "Mading"
-                    ? "Unggah Beberapa Foto Mading (Bisa Pilih Banyak Foto)"
-                    : "Foto Pendukung (Opsional)"}
+                    ? "Unggah Beberapa Foto Mading (Otomatis 4:6)"
+                    : "Foto Pendukung (Otomatis 4:6, Opsional)"}
                 </label>
 
                 {infoForm.galeri_foto.length > 0 && (
@@ -1731,7 +1821,7 @@ export default function AdminDashboardPage() {
                         key={idx}
                         src={url}
                         alt={`Slide ${idx + 1}`}
-                        className="w-full h-16 object-cover rounded-lg border"
+                        className="w-full h-24 object-contain bg-slate-50 rounded-lg border"
                       />
                     ))}
                   </div>
@@ -1804,7 +1894,6 @@ export default function AdminDashboardPage() {
 
         {activeTab === "program_task" && (
           <div className="grid lg:grid-cols-3 gap-6">
-            {/* Kolom Kiri: Form Terbitkan Tugas Program (Tanpa Pilihan Warna) */}
             <div className="bg-white p-6 rounded-2xl border space-y-4 h-fit">
               <h2 className="font-bold text-lg text-slate-900">
                 Terbitkan Tugas Program Sekolah
@@ -1868,7 +1957,6 @@ export default function AdminDashboardPage() {
               </form>
             </div>
 
-            {/* Kolom Kanan: Daftar Tugas Program (Warna Otomatis per Kategori) */}
             <div className="lg:col-span-2 bg-white p-6 rounded-2xl border space-y-3">
               <h2 className="font-bold text-lg text-slate-900">
                 Daftar Tugas Program Sekolah ({programTasks.length})
@@ -1920,7 +2008,7 @@ export default function AdminDashboardPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleDeleteProgramTask(`${task.id}`)}
+                        onClick={() => handleDeleteProgramTask(task.id)}
                         title="Hapus Tugas Program"
                         className="p-2 bg-white/80 text-red-600 border border-red-200 rounded-lg hover:bg-red-50 shrink-0"
                       >
